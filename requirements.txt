@@ -1,10 +1,7 @@
 mediapipe 
-opencv-python
+opencv-python-headless
 numpy
 pyvirtualcam
-torch
-torchvision
-torchaudio
 tqdm
 tensorflow
 torch
@@ -13,3 +10,4 @@ torchaudio
 scikit-learn
 flask
 flask_sock
+kaggle

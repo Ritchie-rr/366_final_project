@@ -1,11 +1,12 @@
 # Virtual environments
-asl-env/
+asl_env/
 venv/
 .env/
 myenv/
 
 # Any env folder in subdirectories
-**/asl-env/
+**/asl_env/
 **/venv/
 **/.env/
 **/myenv/
+data/
