@@ -9,7 +9,7 @@ Missing parts (e.g. a hand out of frame) are stored as NaN.
 Body-relative normalization is done later in the data loader, from these raw values.
 
 Runs in parallel and can be split across Slurm array tasks:
-    python hpc/extract_keypoints.py --shard $SLURM_ARRAY_TASK_ID --num-shards 5 --workers 12
+    python data/feature_extraction/extract_keypoints.py --shard $SLURM_ARRAY_TASK_ID --num-shards 5 --workers 12
 Clips that already have an output file are skipped, so a re-run resumes.
 """
 import argparse

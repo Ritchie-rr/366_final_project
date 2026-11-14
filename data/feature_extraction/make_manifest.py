@@ -10,7 +10,7 @@ Splits:
   - WLASL has no split and different signers, so all of it goes to train.
 
 Usage (on the HPC):
-    python hpc/make_manifest.py --data-root /hpc/gkobea/asl-data --vocab vocab/vocab_240.json
+    python data/feature_extraction/make_manifest.py --data-root /hpc/gkobea/asl-data --vocab vocab/vocab_240.json
 """
 import argparse
 import csv
