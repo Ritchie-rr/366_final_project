@@ -1,8 +1,20 @@
+import json
+import os
 import torch
 from model import ASL_BiLSTM
 import matplotlib.pyplot as plt
 from sklearn.metrics import classification_report, confusion_matrix, ConfusionMatrixDisplay
 from dataloader import ASLDataModule
+
+LABELS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "labels.json")
+DEFAULT_LABELS = ['hello', 'how are you', 'nice to meet you', 'please', 'sorry', 'thank you']
+
+def load_labels():
+    """Phrase names in model output order (written by train.py)."""
+    if os.path.exists(LABELS_PATH):
+        with open(LABELS_PATH) as f:
+            return json.load(f)
+    return DEFAULT_LABELS
 
 def plot_learning_curves(train_losses, val_losses, train_accuracies, val_accuracies):
     """Plot learning curves for loss and accuracy"""
@@ -60,8 +72,11 @@ def predict(model, X_test_loader, device):
         # Hint: Use classification_report, confusion_matrix from sklearn.metrics
         # Print or return precision, recall, F1-score for each class
         # metrics
-        report_text = classification_report(all_targets, all_predictions, digits=5)
-        cm = confusion_matrix(all_targets, all_predictions, labels=[0, 1, 2, 3, 4, 5])
+        names = load_labels()
+        report_text = classification_report(all_targets, all_predictions, digits=5,
+                                            labels=list(range(len(names))), target_names=names,
+                                            zero_division=0)
+        cm = confusion_matrix(all_targets, all_predictions, labels=list(range(len(names))))
         rep_dict = classification_report(all_targets, all_predictions, output_dict=True)
         macro_f1 = rep_dict["macro avg"]["f1-score"]
         weighted_f1 = rep_dict["weighted avg"]["f1-score"]
@@ -87,9 +102,9 @@ if __name__ == "__main__":
         device = torch.device("cpu")
         print("Using CPU")
 
-    # Run training/validation; also get objects needed for final prediction
-    model = ASL_BiLSTM().to(device)
-    # load the best model
+    # Load the best saved model, sized to the saved phrase list
+    labels = load_labels()
+    model = ASL_BiLSTM(output_size=len(labels)).to(device)
     model.load_state_dict(torch.load("best.pt", map_location=device))
 
     dm = ASLDataModule()
@@ -102,9 +117,9 @@ if __name__ == "__main__":
 
     val_cfm = ConfusionMatrixDisplay(
         confusion_matrix=val_metrics["confusion_matrix"],
-        display_labels=[0, 1, 2, 3, 4, 5]
+        display_labels=labels
     )
-    val_cfm.plot()
+    val_cfm.plot(xticks_rotation=45)
 
 
     test_loader = dm.test_dataloader()
@@ -113,7 +128,7 @@ if __name__ == "__main__":
     print(test_metrics["report"])
     cfm_test = ConfusionMatrixDisplay(
         confusion_matrix=test_metrics["confusion_matrix"],
-        display_labels=[0, 1, 2, 3, 4, 5]
+        display_labels=labels
     )
-    cfm_test.plot()
+    cfm_test.plot(xticks_rotation=45)
     plt.show()

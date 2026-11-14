@@ -27,13 +27,21 @@ device = torch.device(
     else "cpu"
 )
 
-LABELS = ['hello', 'how are you', 'nice to meet you', 'please', 'sorry', 'thank you']
 SEQ_LEN = 60  # Exactly 60 frames for model
 FEATURE_DIM = 63
 
+SRC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src")
+MODEL_PATH = os.path.join(SRC_DIR, "best.pt")
 
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "../src/best.pt")
-model = ASL_BiLSTM()
+# Phrase list is saved by src/train.py; fall back to the original 6 phrases
+LABELS_PATH = os.path.join(SRC_DIR, "labels.json")
+if os.path.exists(LABELS_PATH):
+    with open(LABELS_PATH) as f:
+        LABELS = json.load(f)
+else:
+    LABELS = ['hello', 'how are you', 'nice to meet you', 'please', 'sorry', 'thank you']
+
+model = ASL_BiLSTM(output_size=len(LABELS))
 model.to(device)
 model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
 model.eval()

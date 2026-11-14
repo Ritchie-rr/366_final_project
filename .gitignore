@@ -9,4 +9,4 @@ myenv/
 **/venv/
 **/.env/
 **/myenv/
-data/
+data/__pycache__/

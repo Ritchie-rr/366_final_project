@@ -73,7 +73,12 @@ def extract_keypoints_from_video(video_path):
 
     return sequence
 
-def process_all_videos():
+def process_all_videos(only_labels=None):
+    """Extract keypoints for every video in data/raw.
+
+    only_labels: if given, process just these phrase folders and number the
+    new files after the existing ones, so already-processed data is kept.
+    """
     # Ensure output directories exist
     os.makedirs(KEYPOINT_DIR, exist_ok=True)
 
@@ -82,14 +87,21 @@ def process_all_videos():
 
     # Global counter for flat numbering
     counter = 1
+    if only_labels:
+        existing = [int(f[5:-4]) for f in os.listdir(KEYPOINT_DIR)
+                    if f.startswith("video") and f.endswith(".npy")]
+        counter = max(existing, default=0) + 1
 
     # Loop over each gesture class inside raw data directory
-    for label in os.listdir(RAW_DATA_DIR):
+    for label in sorted(os.listdir(RAW_DATA_DIR)):
         raw_label_path = os.path.join(RAW_DATA_DIR, label)
 
         # Skip anything that isn't a folder (e.g., stray files)
         if not os.path.isdir(raw_label_path):
             continue
+        if only_labels and label not in only_labels:
+            continue
+        print(f"Processing '{label}'...")
 
         # Loop through all video files inside this class folder
         for video_file in os.listdir(raw_label_path):
@@ -123,5 +135,9 @@ def process_all_videos():
 
 
 # When this file is executed directly (not imported), run the pipeline
+# Usage:
+#   python preprocess_media.py                      -> reprocess everything
+#   python preprocess_media.py "good morning" "bye"  -> add just these phrase folders
 if __name__ == "__main__":
-    process_all_videos()
+    import sys
+    process_all_videos(only_labels=sys.argv[1:] or None)

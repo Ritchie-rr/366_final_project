@@ -1,9 +1,10 @@
+import json
 import torch
 from torch import nn, optim
 from dataloader import ASLDataModule
 from model import ASL_BiLSTM
 import config
-from analysis import predict, plot_learning_curves
+from analysis import predict, plot_learning_curves, load_labels
 from sklearn.metrics import ConfusionMatrixDisplay
 
 def main():
@@ -26,8 +27,15 @@ def main():
     train_loader = dm.train_dataloader()
     val_loader   = dm.val_dataloader()
 
+    # Save the phrase list (index order) next to the model so the server
+    # and analysis script know what each output means.
+    labels = sorted(dm.train_set.label_to_idx, key=dm.train_set.label_to_idx.get)
+    with open("labels.json", "w") as f:
+        json.dump(labels, f, indent=2)
+    print(f"{len(labels)} phrases: {labels}")
+
     # Model, Loss, Optimizer
-    model = ASL_BiLSTM().to(device)
+    model = ASL_BiLSTM(output_size=len(labels)).to(device)
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.Adam(model.parameters(), lr=config.LR)
     scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
@@ -118,6 +126,6 @@ if __name__ == "__main__":
 
     cfm = ConfusionMatrixDisplay(
         confusion_matrix=val_metrics["confusion_matrix"],
-        display_labels=[0, 1, 2, 3, 4, 5]
+        display_labels=load_labels()
     )
-    cfm.plot()
+    cfm.plot(xticks_rotation=45)
