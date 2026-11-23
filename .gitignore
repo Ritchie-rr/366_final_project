@@ -3,16 +3,23 @@ asl_env/
 venv/
 .env/
 myenv/
+miniconda.sh
 
 # Any env folder in subdirectories
 **/asl_env/
 **/venv/
 **/.env/
 **/myenv/
+**/asl_mp
 
 # Python cache
 data/__pycache__/
 **/__pycache__/
+
+
+# --- Data --
+data/keypoints/*
+data/runs
 
 # --- ASL Citizens ---
 # Keep the asl_citizens folder and .gitkeep, but ignore the heavy zips and extracted data
@@ -23,6 +30,22 @@ data/asl_citizens/*
 # Ignore bulky cache and downloaded raw data folders inside wlasl, 
 # while keeping download scripts, README, and attributes tracked
 data/wlasl/.cache/
-data/wlasl/data/
+data/wlasl/data/*
 
 # Note: data/feature_extraction/ and all its files are intentionally NOT ignored so they remain tracked.
+logs/*
+miniconda.sh
+frontend/
+
+# OS & compiled Python files
+.DS_Store
+*.pyc
+*.pyo
+
+# Stray media, archives, & keypoint arrays
+*.npy
+*.mp4
+*.avi
+*.mov
+*.zip
+*.tar.gz
