@@ -1,0 +1,143 @@
+"""Data loading for the 240-word model.
+
+Reads the (T, 67, 3) keypoint files from data/feature_extraction and turns each
+clip into a fixed (NUM_FRAMES, FEATURE_DIM) array:
+    1. normalize to the signer's body (centered on the shoulders, scaled by their width)
+    2. fill short gaps where a body part was not detected
+    3. sample NUM_FRAMES frames
+    4. add frame-to-frame motion and body-part-detected flags
+
+The live app must call preprocess() and to_features() too, so it sees the same input.
+"""
+import csv
+import os
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+import torch
+from torch.utils.data import Dataset, WeightedRandomSampler
+
+NUM_FRAMES = 48
+NUM_POINTS = 67
+PARTS = ((0, 25), (25, 46), (46, 67))    # pose, left hand, right hand
+L_SHOULDER, R_SHOULDER = 11, 12
+FEATURE_DIM = NUM_POINTS * 3 * 2 + len(PARTS)   # position + motion + detected flags
+
+# MediaPipe left/right pose pairs, used to mirror a signer
+_POSE_PAIRS = [(1, 4), (2, 5), (3, 6), (7, 8), (9, 10), (11, 12), (13, 14),
+               (15, 16), (17, 18), (19, 20), (21, 22), (23, 24)]
+MIRROR = np.arange(NUM_POINTS)
+for a, b in _POSE_PAIRS:
+    MIRROR[a], MIRROR[b] = b, a
+MIRROR[25:46], MIRROR[46:67] = np.arange(46, 67), np.arange(25, 46)
+
+
+def _fill_gaps(part, present):
+    """Linearly interpolate missing frames of one body part; zeros if never detected."""
+    valid = np.flatnonzero(present)
+    if valid.size == 0:
+        return np.zeros_like(part)
+    t = np.arange(len(part))
+    hi = np.searchsorted(valid, t).clip(max=valid.size - 1)
+    lo = (hi - 1).clip(min=0)
+    a, b = valid[lo], valid[hi]
+    w = np.clip((t - a) / np.maximum(b - a, 1), 0, 1)[:, None, None]
+    return (part[a] * (1 - w) + part[b] * w).astype(np.float32)
+
+
+def preprocess(seq):
+    """(T, 67, 3) raw keypoints -> normalized positions (T, 67, 3), detected flags (T, 3)."""
+    seq = seq.astype(np.float32)
+    present = np.stack([~np.isnan(seq[:, s:e, 0]).any(axis=1) for s, e in PARTS], axis=1)
+
+    center, width = np.zeros(3, np.float32), 0.25
+    if present[:, 0].any():
+        pose = seq[present[:, 0]]
+        left, right = pose[:, L_SHOULDER], pose[:, R_SHOULDER]
+        center = np.median((left + right) / 2, axis=0)
+        measured = float(np.median(np.linalg.norm((left - right)[:, :2], axis=1)))
+        if measured > 1e-3:
+            width = measured
+
+    seq = np.clip((seq - center) / width, -10, 10)
+    for i, (s, e) in enumerate(PARTS):
+        seq[:, s:e] = _fill_gaps(seq[:, s:e], present[:, i])
+    return seq, present.astype(np.float32)
+
+
+def sample_indices(num_frames, n=NUM_FRAMES, train=False):
+    """Evenly spaced frames; in training, a random window for speed/timing variety."""
+    start, end = 0.0, num_frames - 1.0
+    if train and num_frames > 1:
+        keep = np.random.uniform(0.8, 1.0) * end
+        start = np.random.uniform(0, end - keep)
+        end = start + keep
+    return np.round(np.linspace(start, end, n)).astype(int)
+
+
+def augment(pos, present):
+    if np.random.rand() < 0.5:          # left- vs right-handed signer
+        pos = pos[:, MIRROR].copy()
+        pos[..., 0] *= -1
+        present = present[:, [0, 2, 1]]
+    angle = np.deg2rad(np.random.uniform(-10, 10))
+    c, s = np.cos(angle), np.sin(angle)
+    x, y = pos[..., 0].copy(), pos[..., 1].copy()
+    pos = pos.copy()
+    pos[..., 0], pos[..., 1] = c * x - s * y, s * x + c * y
+    pos *= np.random.uniform(0.85, 1.15)
+    pos += np.random.normal(0, 0.01, pos.shape).astype(np.float32)
+    return pos, present
+
+
+def to_features(pos, present, train=False):
+    """Normalized clip -> (NUM_FRAMES, FEATURE_DIM) model input."""
+    idx = sample_indices(len(pos), train=train)
+    pos, present = pos[idx], present[idx]
+    if train:
+        pos, present = augment(pos, present)
+    motion = np.diff(pos, axis=0, prepend=pos[:1])
+    return np.concatenate([pos.reshape(len(pos), -1), motion.reshape(len(pos), -1), present],
+                          axis=1).astype(np.float32)
+
+
+def read_manifest(data_root):
+    """Returns all rows and the word list in label order."""
+    with open(os.path.join(data_root, "manifest.csv")) as f:
+        rows = list(csv.DictReader(f))
+    words = {int(r["label"]): r["word"] for r in rows}
+    if sorted(words) != list(range(len(words))):
+        raise ValueError("manifest labels must be numbered 0..N-1")
+    return rows, [words[i] for i in range(len(words))]
+
+
+class SignDataset(Dataset):
+    """One split, held in memory so each epoch does not re-read thousands of small files."""
+
+    def __init__(self, rows, data_root, split, train=False, limit=0):
+        self.train = train
+        wanted = [r for r in rows if r["split"] == split]
+        keypoints = os.path.join(data_root, "keypoints")
+        paths = [(r, os.path.join(keypoints, r["clip_id"] + ".npy")) for r in wanted]
+        paths = [(r, p) for r, p in paths if os.path.exists(p)]
+        self.missing = len(wanted) - len(paths)
+        if limit:
+            paths = paths[:limit]
+
+        with ThreadPoolExecutor(8) as pool:
+            self.clips = list(pool.map(lambda item: preprocess(np.load(item[1])), paths))
+        self.labels = [int(r["label"]) for r, _ in paths]
+        self.clip_ids = [r["clip_id"] for r, _ in paths]
+
+    def __len__(self):
+        return len(self.clips)
+
+    def __getitem__(self, i):
+        pos, present = self.clips[i]
+        return torch.from_numpy(to_features(pos, present, self.train)), self.labels[i]
+
+    def balanced_sampler(self):
+        """Words have 30-134 clips; sample so each word is seen about equally."""
+        labels = torch.tensor(self.labels)
+        counts = torch.bincount(labels).float()
+        return WeightedRandomSampler(1.0 / counts[labels], len(labels), replacement=True)
