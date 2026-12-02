@@ -50,7 +50,7 @@ frontend/
 *.zip
 *.tar.gz
 # Trained model weights (copy from HPC runs/, never commit)
-backend/models/
+backend/models/*
 
 # API keys (the ".env/" rule above only covers folders)
 .env
