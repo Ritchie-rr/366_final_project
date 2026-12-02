@@ -56,3 +56,6 @@ backend/models/
 .env
 .env.*
 !.env.example
+
+data/asl_citizen
+data/wlasl/wasl

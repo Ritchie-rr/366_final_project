@@ -21,6 +21,13 @@ from multiprocessing import Pool
 
 import numpy as np
 
+DEFAULT_DATA_ROOT = os.environ.get(
+    "ASL_DATA_ROOT",
+    "/hpc/gkobea/asl-data"
+    if os.environ.get("USER") == "gkobea"
+    else os.path.abspath(os.path.join(os.path.dirname(__file__), "..")),
+)
+
 POSE_POINTS = 25          # MediaPipe pose 0-24: face, shoulders, arms, hands, hips
 HAND_POINTS = 21
 NUM_POINTS = POSE_POINTS + 2 * HAND_POINTS   # 67
@@ -86,7 +93,7 @@ def process(job):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", default="/hpc/gkobea/asl-data")
+    ap.add_argument("--data-root", default=DEFAULT_DATA_ROOT)
     ap.add_argument("--manifest", default=None, help="default: <data-root>/manifest.csv")
     ap.add_argument("--out-dir", default=None, help="default: <data-root>/keypoints")
     ap.add_argument("--shard", type=int, default=0)

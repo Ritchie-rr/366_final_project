@@ -15,7 +15,7 @@ set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 mkdir -p logs
 
-if [ "$USER" = "rregistr" ]; then
+if [[ "$USER" == rregistr* ]] || [ -d "/home/rregistr/miniconda3" ]; then
     source /home/rregistr/miniconda3/etc/profile.d/conda.sh
     conda activate asl_mp
     DATA_ROOT="$SLURM_SUBMIT_DIR/data"

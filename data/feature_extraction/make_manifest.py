@@ -19,6 +19,15 @@ import os
 import re
 from collections import Counter
 
+DEFAULT_DATA_ROOT = os.environ.get(
+    "ASL_DATA_ROOT",
+    "/hpc/gkobea/asl-data"
+    if os.environ.get("USER") == "gkobea"
+    else os.path.abspath(os.path.join(os.path.dirname(__file__), "..")),
+)
+DEFAULT_VOCAB = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "vocab", "vocab_240.json")
+)
 
 def norm(gloss):
     """Match names across datasets: 'SAIL1' -> 'sail', 'NOT MIND' -> 'notmind'."""
