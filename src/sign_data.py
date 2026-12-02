@@ -31,6 +31,27 @@ for a, b in _POSE_PAIRS:
     MIRROR[a], MIRROR[b] = b, a
 MIRROR[25:46], MIRROR[46:67] = np.arange(46, 67), np.arange(25, 46)
 
+# Hand-shape features: three bend angles per finger, measured at consecutive joints
+_FINGERS = [(0, 1, 2, 3, 4), (0, 5, 6, 7, 8), (0, 9, 10, 11, 12), (0, 13, 14, 15, 16), (0, 17, 18, 19, 20)]
+_JOINTS = np.array([(f[i], f[i + 1], f[i + 2]) for f in _FINGERS for i in range(3)])
+HAND_FEATURE_DIM = 2 * (21 * 3 + len(_JOINTS))     # wrist-relative points + bend angles, both hands
+
+
+def feature_dim(feature_set="base"):
+    return FEATURE_DIM + (HAND_FEATURE_DIM if feature_set == "hand" else 0)
+
+
+def hand_shape(hand):
+    """(T, 21, 3) hand -> wrist-relative, hand-size-scaled points plus finger bend angles."""
+    rel = hand - hand[:, :1]
+    size = np.linalg.norm(rel[:, 9], axis=1)
+    size[size < 1e-3] = 1.0
+    scaled = np.clip(rel / size[:, None, None], -5, 5)
+    u = hand[:, _JOINTS[:, 0]] - hand[:, _JOINTS[:, 1]]
+    v = hand[:, _JOINTS[:, 2]] - hand[:, _JOINTS[:, 1]]
+    bend = (u * v).sum(-1) / (np.linalg.norm(u, axis=-1) * np.linalg.norm(v, axis=-1) + 1e-6)
+    return np.concatenate([scaled.reshape(len(hand), -1), bend], axis=1)
+
 
 def _fill_gaps(part, present):
     """Linearly interpolate missing frames of one body part; zeros if never detected."""
@@ -75,11 +96,32 @@ def sample_indices(num_frames, n=NUM_FRAMES, train=False):
     return np.round(np.linspace(start, end, n)).astype(int)
 
 
-def augment(pos, present):
+def _vary_signer(pos):
+    """Simulate different body proportions, hand sizes, hand angles, and dropped frames."""
+    pos = pos.copy()
+    pos[..., 0] *= np.random.uniform(0.85, 1.15)
+    pos[..., 1] *= np.random.uniform(0.85, 1.15)
+    for s, e in PARTS[1:]:
+        wrist = pos[:, s:s + 1].copy()
+        rel = pos[:, s:e] - wrist
+        angle = np.deg2rad(np.random.uniform(-15, 15))
+        c, si = np.cos(angle), np.sin(angle)
+        x, y = rel[..., 0].copy(), rel[..., 1].copy()
+        rel[..., 0], rel[..., 1] = c * x - si * y, si * x + c * y
+        pos[:, s:e] = wrist + rel * np.random.uniform(0.85, 1.15)
+    idx = np.arange(len(pos))
+    dropped = np.random.rand(len(pos)) < 0.1
+    idx[dropped] = np.maximum(idx[dropped] - 1, 0)
+    return pos[idx]
+
+
+def augment(pos, present, strong=False):
     if np.random.rand() < 0.5:          # left- vs right-handed signer
         pos = pos[:, MIRROR].copy()
         pos[..., 0] *= -1
         present = present[:, [0, 2, 1]]
+    if strong:
+        pos = _vary_signer(pos)
     angle = np.deg2rad(np.random.uniform(-10, 10))
     c, s = np.cos(angle), np.sin(angle)
     x, y = pos[..., 0].copy(), pos[..., 1].copy()
@@ -90,15 +132,17 @@ def augment(pos, present):
     return pos, present
 
 
-def to_features(pos, present, train=False):
-    """Normalized clip -> (NUM_FRAMES, FEATURE_DIM) model input."""
+def to_features(pos, present, train=False, feature_set="base", strong=False):
+    """Normalized clip -> (NUM_FRAMES, feature_dim(feature_set)) model input."""
     idx = sample_indices(len(pos), train=train)
     pos, present = pos[idx], present[idx]
     if train:
-        pos, present = augment(pos, present)
+        pos, present = augment(pos, present, strong)
     motion = np.diff(pos, axis=0, prepend=pos[:1])
-    return np.concatenate([pos.reshape(len(pos), -1), motion.reshape(len(pos), -1), present],
-                          axis=1).astype(np.float32)
+    parts = [pos.reshape(len(pos), -1), motion.reshape(len(pos), -1), present]
+    if feature_set == "hand":
+        parts += [hand_shape(pos[:, s:e]) for s, e in PARTS[1:]]
+    return np.concatenate(parts, axis=1).astype(np.float32)
 
 
 def read_manifest(data_root):
@@ -114,8 +158,10 @@ def read_manifest(data_root):
 class SignDataset(Dataset):
     """One split, held in memory so each epoch does not re-read thousands of small files."""
 
-    def __init__(self, rows, data_root, split, train=False, limit=0):
+    def __init__(self, rows, data_root, split, train=False, limit=0, feature_set="base", strong=False):
         self.train = train
+        self.feature_set = feature_set
+        self.strong = strong
         wanted = [r for r in rows if r["split"] == split]
         keypoints = os.path.join(data_root, "keypoints")
         paths = [(r, os.path.join(keypoints, r["clip_id"] + ".npy")) for r in wanted]
@@ -134,7 +180,8 @@ class SignDataset(Dataset):
 
     def __getitem__(self, i):
         pos, present = self.clips[i]
-        return torch.from_numpy(to_features(pos, present, self.train)), self.labels[i]
+        x = to_features(pos, present, self.train, self.feature_set, self.strong)
+        return torch.from_numpy(x), self.labels[i]
 
     def balanced_sampler(self):
         """Words have 30-134 clips; sample so each word is seen about equally."""

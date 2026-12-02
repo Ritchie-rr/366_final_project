@@ -1,184 +1,188 @@
 # backend/server.py
+"""Live ASL backend for the 240-word model.
+
+The browser records a short clip and sends it here as base64 over a WebSocket.
+The clip goes through the same steps as training:
+    MediaPipe Holistic (body + both hands, 67 points)  ->  preprocess()  ->  to_features()  ->  SignBiLSTM
+Run:  cd backend && python server.py
+"""
 import base64
-import io
-import os
 import json
+import os
+import sys
 import tempfile
 
+import cv2
+import mediapipe as mp
 import numpy as np
-
 import torch
-import torch.nn.functional as F
-
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
-# Import model
-from model import ASL_BiLSTM
+# Reuse the exact training code so the app sees the same features as the model did
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "src"))
+from sign_data import preprocess, to_features  # noqa: E402
+from sign_model import load_run  # noqa: E402
+from translate import translate  # noqa: E402
 
-# Import preprocess_media - use its extract_keypoints_from_video function
-import preprocess_media
+MODEL_DIR = os.environ.get("ASL_MODEL_DIR", os.path.join(HERE, "models", "word240"))
+POSE_POINTS, HAND_POINTS = 25, 21
+MAX_SIDE = 640          # same downscale as data/feature_extraction/extract_keypoints.py
+MIN_FRAMES = 8          # fewer frames than this is not enough to judge a sign
+TRIM_PAD = 12           # frames kept before the first / after the last frame with a hand
+# Long recordings have idle time before and after the sign, which crowds the sign out of the
+# model's 48 sampled frames. Cutting to the hand-visible part (plus TRIM_PAD) recovered it:
+# val top-1 85.9% clean, 76.0% with 1.5s simulated idle on each side, 85.4-85.9% idle + trimmed
+# (measured with 10 and 15 frames of padding).
+TOP_K = 5
+
+device = torch.device("cuda" if torch.cuda.is_available()
+                      else "mps" if torch.backends.mps.is_available() else "cpu")
+
+with open(os.path.join(MODEL_DIR, "labels.json")) as f:
+    LABELS = json.load(f)
+model, FEATURE_SET = load_run(MODEL_DIR, len(LABELS), device)
 
 
-device = torch.device(
-    "cuda" if torch.cuda.is_available()
-    else "mps" if torch.backends.mps.is_available()
-    else "cpu"
-)
+def _landmarks(lms, n):
+    if lms is None:
+        return np.full((n, 3), np.nan, dtype=np.float32)
+    return np.array([[p.x, p.y, p.z] for p in lms.landmark[:n]], dtype=np.float32)
 
-SEQ_LEN = 60  # Exactly 60 frames for model
-FEATURE_DIM = 63
 
-SRC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src")
-MODEL_PATH = os.path.join(SRC_DIR, "best.pt")
+def extract_keypoints(video_path):
+    """Video file -> (T, 67, 3) raw keypoints, NaN where a part was not found (matches training)."""
+    cap = cv2.VideoCapture(video_path)
+    frames = []
+    with mp.solutions.holistic.Holistic(static_image_mode=False, model_complexity=1,
+                                        refine_face_landmarks=False) as holistic:
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            h, w = frame.shape[:2]
+            if max(h, w) > MAX_SIDE:
+                s = MAX_SIDE / max(h, w)
+                frame = cv2.resize(frame, (int(w * s), int(h * s)))
+            res = holistic.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+            frames.append(np.concatenate([
+                _landmarks(res.pose_landmarks, POSE_POINTS),
+                _landmarks(res.left_hand_landmarks, HAND_POINTS),
+                _landmarks(res.right_hand_landmarks, HAND_POINTS),
+            ]))
+    cap.release()
+    if not frames:
+        raise RuntimeError("no frames could be read from the video")
+    return np.stack(frames)
 
-# Phrase list is saved by src/train.py; fall back to the original 6 phrases
-LABELS_PATH = os.path.join(SRC_DIR, "labels.json")
-if os.path.exists(LABELS_PATH):
-    with open(LABELS_PATH) as f:
-        LABELS = json.load(f)
-else:
-    LABELS = ['hello', 'how are you', 'nice to meet you', 'please', 'sorry', 'thank you']
 
-model = ASL_BiLSTM(output_size=len(LABELS))
-model.to(device)
-model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
-model.eval()
+@torch.no_grad()
+def predict(raw):
+    """(T, 67, 3) keypoints -> list of (word, confidence), best first."""
+    pos, present = preprocess(raw)
+    x = to_features(pos, present, train=False, feature_set=FEATURE_SET)
+    probs = torch.softmax(model(torch.from_numpy(x[None]).to(device)), dim=1)[0].cpu()
+    conf, idx = probs.topk(TOP_K)
+    return [(LABELS[int(i)], float(c)) for c, i in zip(conf, idx)]
+
+
+def classify_video_bytes(video_bytes, fmt="webm"):
+    with tempfile.NamedTemporaryFile(delete=False, suffix=f".{fmt}") as f:
+        f.write(video_bytes)
+        path = f.name
+    try:
+        raw = extract_keypoints(path)
+    finally:
+        os.unlink(path)
+
+    hand_idx = np.where((~np.isnan(raw[:, POSE_POINTS:, 0])).any(axis=1))[0]
+    if len(raw) < MIN_FRAMES:
+        return {"error": f"clip too short ({len(raw)} frames)"}
+    if len(hand_idx) == 0:
+        return {"error": "no hands detected - keep both hands in view"}
+
+    total = len(raw)
+    raw = raw[max(0, hand_idx[0] - TRIM_PAD): hand_idx[-1] + TRIM_PAD + 1]
+    top = predict(raw)
+    return {
+        "prediction": top[0][0],
+        "confidence": top[0][1],
+        "top": [{"word": w, "confidence": c} for w, c in top],
+        "frames": total,
+        "used_frames": len(raw),
+        "hand_frames": len(hand_idx),
+    }
 
 
 app = FastAPI()
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5500", "http://127.0.0.1:5500"],
+                   allow_methods=["*"], allow_headers=["*"])
+
+
+class Candidate(BaseModel):
+    word: str
+    confidence: float = Field(ge=0, le=1)
+
+
+class Sentence(BaseModel):
+    signs: list[list[Candidate]] = Field(min_length=1, max_length=20)
+
+
+@app.post("/translate")
+def translate_sentence(body: Sentence):
+    known = set(LABELS)
+    for cands in body.signs:
+        if not 1 <= len(cands) <= 3 or any(c.word not in known for c in cands):
+            raise HTTPException(422, "each sign needs 1-3 words from the vocabulary")
+    result = translate([[c.model_dump() for c in cands] for cands in body.signs])
+    print(" ".join(c[0].word.upper() for c in body.signs), "->", result["english"],
+          f"[{result['source']}] {result['note']}")
+    return result
+
 
 @app.get("/")
 async def root():
-    return {
-        "status": "ok", 
-        "message": "ASL Recognition Backend Running",
-        "device": str(device),
-        "labels": LABELS,
-        "input_format": "2-second MP4/WebM video as base64"
-    }
+    return {"status": "ok", "message": "ASL Recognition Backend Running", "device": str(device),
+            "model_dir": MODEL_DIR, "num_words": len(LABELS), "labels": LABELS,
+            "input_format": "short MP4/WebM clip of one sign, as base64"}
+
 
 @app.get("/health")
 async def health():
-    return {
-        "status": "healthy",
-        "model_loaded": MODEL_PATH and os.path.exists(MODEL_PATH),
-        "device": str(device)
-    }
+    return {"status": "healthy", "model_loaded": True, "device": str(device)}
 
 
 @app.websocket("/video")
 async def video_ws(ws: WebSocket):
     await ws.accept()
     print("WebSocket connected")
-    
     try:
         while True:
-            # Receive message
             msg = await ws.receive_text()
-            
             try:
                 data = json.loads(msg)
-            except json.JSONDecodeError as e:
-                print(f"JSON decode error: {e}")
-                await ws.send_text(json.dumps({
-                    "error": "Invalid JSON format"
-                }))
+                video_bytes = base64.b64decode(data["video"])
+            except (json.JSONDecodeError, KeyError, ValueError):
+                await ws.send_text(json.dumps({"error": "expected JSON with base64 'video'"}))
                 continue
-            
-            video_base64 = data.get("video")
-            video_format = data.get("format", "webm")
-            
-            if not video_base64:
-                print("No video data received")
-                await ws.send_text(json.dumps({
-                    "error": "No video data in request"
-                }))
-                continue
-            
-            print(f"Received video: {len(video_base64)} chars, format: {video_format}")
-            
-            # Decode base64 video
             try:
-                video_bytes = base64.b64decode(video_base64)
-                print(f"Decoded video: {len(video_bytes)} bytes")
-            except Exception as e:
-                print(f"Base64 decode error: {e}")
-                await ws.send_text(json.dumps({
-                    "error": "Failed to decode video"
-                }))
-                continue
-            
-            # Save to temporary file
-            temp_video = None
-            try:
-                with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{video_format}') as f:
-                    f.write(video_bytes)
-                    temp_video = f.name
-                
-                print(f"Saved to temp file: {temp_video}")
-                
-                # Use preprocess_media's extract_keypoints_from_video function
-                # This returns a (60, 63) numpy array - already padded/trimmed to 60 frames
-                sequence = preprocess_media.extract_keypoints_from_video(temp_video)
-                
-                print(f"Extracted keypoint sequence: {sequence.shape}")
-                
-                # Verify shape
-                if sequence.shape != (SEQ_LEN, FEATURE_DIM):
-                    raise Exception(f"Expected shape ({SEQ_LEN}, {FEATURE_DIM}), got {sequence.shape}")
-                
-                # Convert to tensor
-                X = torch.tensor(sequence, dtype=torch.float32).unsqueeze(0).to(device)
-                
-                # Run inference
-                with torch.no_grad():
-                    logits = model(X)
-                    probs = F.softmax(logits, dim=1)
-                    conf, idx = torch.max(probs, dim=1)
-                
-                label = LABELS[int(idx.item())]
-                confidence = float(conf.item())
-                
-                print(f"Prediction: {label} ({confidence*100:.1f}%)")
-                
-                # Send result
-                await ws.send_text(json.dumps({
-                    "prediction": label,
-                    "confidence": confidence
-                }))
-                
-            except Exception as e:
-                print(f"Processing error: {e}")
-                await ws.send_text(json.dumps({
-                    "error": f"Video processing failed: {str(e)}"
-                }))
-            
-            finally:
-                # Clean up temp file
-                if temp_video and os.path.exists(temp_video):
-                    try:
-                        os.unlink(temp_video)
-                        print(f"Deleted temp file: {temp_video}")
-                    except:
-                        pass
-    
+                result = classify_video_bytes(video_bytes, data.get("format", "webm"))
+            except Exception as e:  # keep the socket alive on a bad clip
+                result = {"error": f"video processing failed: {e}"}
+            if "prediction" in result:
+                guesses = ", ".join(f"{t['word']} {t['confidence']:.0%}" for t in result["top"][:3])
+                print(f"{result['frames']} frames, used {result['used_frames']} "
+                      f"({result['hand_frames']} with hands) -> {guesses}")
+            else:
+                print(result["error"])
+            await ws.send_text(json.dumps(result))
     except WebSocketDisconnect:
         print("WebSocket disconnected")
-    except Exception as e:
-        print(f"WebSocket error: {e}")
 
 
 if __name__ == "__main__":
-    print("Starting ASL Recognition Server...")
-    print(f"Device: {device}")
-    print(f"Labels: {LABELS}")
-    print(f"Input: 2-second video (WebM/MP4)")
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    print(f"Device: {device} | model: {MODEL_DIR} | {len(LABELS)} words | features: {FEATURE_SET}")
+    uvicorn.run(app, host="127.0.0.1", port=8000)   # this laptop only: /translate costs money

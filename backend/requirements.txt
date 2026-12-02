@@ -1,5 +1,9 @@
+# Python 3.9-3.12 (MediaPipe 0.10.21 has no 3.13 wheels)
 torch
 fastapi
-uvicorn
-pillow
-mediapipe
+uvicorn[standard]
+numpy==1.26.4
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+anthropic>=2.14
+python-dotenv

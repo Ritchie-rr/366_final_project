@@ -37,14 +37,14 @@ def main():
     rows, missing = [], 0
 
     # ASL Citizen
-    cit_root = os.path.join(args.data_root, "asl_citizens", "ASL_Citizen")
+    cit_root = os.path.join(args.data_root, "asl_citizen", "ASL_Citizen")
     for split in ["train", "val", "test"]:
         with open(os.path.join(cit_root, "splits", f"{split}.csv")) as f:
             for r in csv.DictReader(f):
                 w = norm(r["Gloss"])
                 if w not in label_of:
                     continue
-                rel = os.path.join("asl_citizens", "ASL_Citizen", "videos", r["Video file"])
+                rel = os.path.join("asl_citizen", "ASL_Citizen", "videos", r["Video file"])
                 if not os.path.exists(os.path.join(args.data_root, rel)):
                     missing += 1
                     continue
