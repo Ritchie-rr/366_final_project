@@ -1,10 +1,8 @@
 import csv
 import os
-import sys
 from collections import Counter, defaultdict
 
-# Usage: python scripts/check_splits.py /hpc/<username>/<data-folder>
-data_root = sys.argv[1] if len(sys.argv) > 1 else "/hpc/rregistr/366_final_project/data"
+data_root = "/hpc/rregistr/366_final_project/data"
 manifest_path = os.path.join(data_root, "manifest.csv")
 kp_dir = os.path.join(data_root, "keypoints")
 

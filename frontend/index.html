@@ -565,47 +565,6 @@
                 transform: rotate(90deg);
             }
         }
-
-        /* 240-word project slides */
-        .slide { background: linear-gradient(135deg, #1e2a4a 0%, #0f172a 100%); padding: 40px 70px; }
-        .slide h2 { font-size: clamp(2rem, 3.6vw, 3.2rem); margin-bottom: 28px; }
-        .title-slide { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); text-align: center; }
-        .course { margin-top: 14px; font-size: 1.1rem; opacity: 0.85; }
-        .demo-slide { background: #0f172a; padding: 0; }
-        .deck { width: 100%; max-width: 1200px; }
-        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-        .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-        .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
-        .card { background: #16213d; border: 1px solid #2c3a5e; border-radius: 16px; padding: 22px 26px; }
-        .card h3 { font-size: 1.5rem; margin-bottom: 10px; }
-        .card p, .card li { font-size: 1.25rem; line-height: 1.45; color: #cbd5e1; }
-        .card ul { padding-left: 20px; }
-        .card li + li { margin-top: 6px; }
-        .big { font-size: 2.6rem; font-weight: 800; }
-        .tile p { margin-top: 2px; }
-        .table { width: 100%; border-collapse: collapse; font-size: 1.25rem; }
-        .table th, .table td { padding: 10px 14px; border-bottom: 1px solid #2c3a5e; text-align: left; }
-        .table th { color: #94a3b8; font-weight: 600; }
-        .table .num { text-align: right; font-variant-numeric: tabular-nums; }
-        .note { margin-top: 16px; color: #a9b6c9; font-size: 1.1rem; line-height: 1.45; }
-        .flow { display: flex; align-items: stretch; gap: 10px; }
-        .flow .card { flex: 1; padding: 18px; }
-        .flow .arrow { align-self: center; font-size: 1.6rem; color: #94a3b8; }
-        .flow .tag { display: inline-block; margin-bottom: 8px; font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
-        .chart-card { background: #0f172a; border: 1px solid #2c3a5e; border-radius: 16px; padding: 18px 22px; position: relative; }
-        .chart-card svg { display: block; width: 100%; height: auto; }
-        .chart-card text { fill: #cbd5e1; font-size: 15px; font-family: inherit; }
-        .chart-card text.strong { fill: #f8fafc; font-weight: 700; }
-        .legend { display: flex; gap: 22px; margin-bottom: 6px; font-size: 0.95rem; color: #cbd5e1; }
-        .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
-        .tip { position: absolute; display: none; pointer-events: none; background: #1e293b; border: 1px solid #475569; border-radius: 8px; padding: 6px 10px; font-size: 0.9rem; white-space: nowrap; z-index: 5; }
-        .nav-dots { right: 8px; gap: 10px; }
-        .nav-dot { width: 9px; height: 9px; }
-        @media (max-width: 900px) {
-            .grid2, .grid3, .grid4 { grid-template-columns: 1fr; }
-            .flow { flex-direction: column; }
-            .slide { overflow-y: auto; justify-content: flex-start; }
-        }
     </style>
 </head>
 <body>
@@ -613,197 +572,192 @@
         <!-- Slide 1: Title -->
         <div class="slide title-slide">
             <h1>LIVE VIDEO ASL</h1>
-            <div class="subtitle">Recognizing 240 American Sign Language words with deep learning</div>
-            <div class="authors">Gideon • Ritchie</div>
-            <div class="course">CPSCI 366 Deep Learning · Hamilton College</div>
+            <div class="subtitle">AI-Powered Real-Time Sign Language Translation</div>
+            <div class="authors">Dominic • Ritchie • Ford</div>
         </div>
 
         <!-- Slide 2: The Idea -->
-        <div class="slide">
-            <h2>The Idea</h2>
-            <div class="deck grid3">
-                <div class="card"><h3>The need</h3><p>Most people cannot read ASL, so everyday conversations and video calls can leave signers out.</p></div>
-                <div class="card"><h3>The goal</h3><p>Sign to an ordinary webcam, one word at a time, and get a readable English sentence.</p></div>
-                <div class="card"><h3>The challenge</h3><p>The model must work for people it has never seen, and ASL grammar is different from English grammar.</p></div>
-            </div>
-        </div>
-
-        <!-- Slide 3: What changed -->
-        <div class="slide">
-            <h2>From Prototype to 240 Words</h2>
-            <div class="deck card">
-                <table class="table">
-                    <tr><th></th><th>Hackathon prototype</th><th>Our final project</th></tr>
-                    <tr><td>Vocabulary</td><td>6 phrases</td><td><b>240 words</b></td></tr>
-                    <tr><td>Data</td><td>About 1,200 videos</td><td><b>10,871 clips</b> from WLASL and ASL Citizen</td></tr>
-                    <tr><td>Tracking</td><td>One hand, 21 points</td><td><b>Upper body and both hands, 67 points</b></td></tr>
-                    <tr><td>Model input</td><td>60 frames × 63 features</td><td><b>48 frames × 561 features</b></td></tr>
-                    <tr><td>Testing</td><td>6-phrase test set</td><td><b>11 signers never seen in training</b></td></tr>
-                    <tr><td>Output</td><td>One phrase</td><td><b>Words collected into a sentence</b></td></tr>
-                </table>
-            </div>
-            <div class="note deck">The prototype's 89% accuracy covered only 6 phrases, so it is not comparable with the 240-word results.</div>
-        </div>
-
-        <!-- Slide 4: Data -->
-        <div class="slide">
-            <h2>The Data</h2>
-            <div class="deck grid2">
-                <div class="card">
-                    <table class="table">
-                        <tr><th>Split</th><th class="num">ASL Citizen</th><th class="num">WLASL</th><th class="num">Clips</th></tr>
-                        <tr><td>Train</td><td class="num">4,286</td><td class="num">1,881</td><td class="num"><b>6,167</b></td></tr>
-                        <tr><td>Validation</td><td class="num">1,091</td><td class="num">–</td><td class="num"><b>1,091</b></td></tr>
-                        <tr><td>Test</td><td class="num">3,613</td><td class="num">–</td><td class="num"><b>3,613</b></td></tr>
-                        <tr><td>Total</td><td class="num">8,990</td><td class="num">1,881</td><td class="num"><b>10,871</b></td></tr>
-                    </table>
+        <div class="slide idea-slide">
+            <h2>💡 The Idea</h2>
+            <div class="idea-grid">
+                <div class="idea-card">
+                    <h3>🌐 Accessibility First</h3>
+                    <p>Creating technology that promotes accessibility in entertainment and communication for the ASL community</p>
                 </div>
-                <div class="card">
-                    <h3>How we set it up</h3>
+                <div class="idea-card">
+                    <h3>📹 Post-COVID Reality</h3>
+                    <p>Video conferencing has become essential for connection. Everyone deserves equal access to these platforms</p>
+                </div>
+                <div class="idea-card">
+                    <h3>🎮 Social Connection</h3>
+                    <p>From game nights to social hangouts, Zoom has become the hub for digital entertainment</p>
+                </div>
+                <div class="idea-card">
+                    <h3>🤝 Equal Opportunities</h3>
+                    <p>Providing ASL users the same opportunities for connection and communication as everyone else</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Flowchart -->
+        <div class="slide flowchart-slide">
+            <h2>🔄 Project Flow</h2>
+            <div class="flowchart">
+                <div class="flow-box">
+                    <h3>📹 Live Video</h3>
+                    <p>HTML Frontend captures video feed</p>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-box">
+                    <h3>📤 Send Buffer</h3>
+                    <p>~2 seconds of video sent to backend</p>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-box">
+                    <h3>🧠 AI Processing</h3>
+                    <p>BiLSTM model analyzes hand signals</p>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-box">
+                    <h3>✅ Translation</h3>
+                    <p>Output if confidence > 70%</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 4: The Model -->
+        <div class="slide model-slide">
+            <h2>🤖 The ASL Translator</h2>
+            <div class="model-content">
+                <div class="model-main">
+                    <h3>Bidirectional LSTM</h3>
+                    <div class="tech-stack">
+                        <div class="tech-badge">🐍 Python</div>
+                        <div class="tech-badge">🔥 PyTorch</div>
+                        <div class="tech-badge">🌐 HTML Frontend</div>
+                        <div class="tech-badge">📊 Custom Training Data</div>
+                    </div>
+                </div>
+                
+                <div class="how-it-works">
+                    <div class="step-card">
+                        <div class="step-number">1</div>
+                        <h4>Video Capture</h4>
+                        <p>HTML frontend accesses live video feed from user's camera</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-number">2</div>
+                        <h4>Processing</h4>
+                        <p>2-second video buffer sent to Python backend for analysis</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-number">3</div>
+                        <h4>Translation</h4>
+                        <p>Model outputs translation only when certainty exceeds 70%</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: BiLSTM Architecture -->
+        <div class="slide bilstm-slide">
+            <h2>🧠 Why Bidirectional LSTM?</h2>
+            <div class="bilstm-content">
+                <div class="bilstm-reasons">
+                    <div class="reason-card">
+                        <div class="reason-icon">⏱️</div>
+                        <h3>Temporal Context</h3>
+                        <p>ASL signs unfold over time - BiLSTM captures both past and future frames to understand the complete gesture</p>
+                    </div>
+                    <div class="reason-card">
+                        <div class="reason-icon">🔄</div>
+                        <h3>Bidirectional Processing</h3>
+                        <p>Processes video sequences forward AND backward, capturing nuances that single-direction models miss</p>
+                    </div>
+                    <div class="reason-card">
+                        <div class="reason-icon">🎯</div>
+                        <h3>Sequential Data</h3>
+                        <p>Perfect for video: maintains memory of previous frames while predicting sign meaning from motion patterns</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    
+    <!-- Slide 6: Performance -->
+    <div class="slide stats">
+        <h2>🏎️ Performance</h2>
+            <div class="stats-content">
+                <div class="reason-card">
+                    <div class="reason-icon"></div>
+                    <h3>Test Confusion Matrix</h3>
+                    <img src="confusion_matrix.png" alt="Test Confusion Matrix Visualization" style="
+                        width: 300px;
+                        height: auto;
+                        margin-top: 10px;
+                        border-radius: 10px;
+                    ">
+                </div>
+                <div class="reason-card">
+                    <div class="reason-icon"></div>
+                    <h3>Accuracy</h3>
+                    <p><strong>Validation:</strong> 89.809% | <strong>Test:</strong> 89.423
+                        %</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Limitations -->
+        <div class="slide limitations-slide">
+            <h2>⚠️ Current Limitations</h2>
+            <div class="limitations-grid">
+                <div class="limitation-card">
+                    <div class="limitation-icon">💾</div>
+                    <h3>Limited Resources</h3>
+                    <p>Our training dataset was constrained, limiting the vocabulary and accuracy of our model</p>
+                </div>
+                <div class="limitation-card">
+                    <div class="limitation-icon">🖥️</div>
+                    <h3>Frontend Development</h3>
+                    <p>24-hour hackathon timeframe limited our ability to implement full two-way video conferencing alongside model training</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: Next Steps -->
+        <div class="slide nextsteps-slide">
+            <h2>🚀 Next Steps</h2>
+            <div class="steps-container">
+                <div class="next-step-card">
+                    <div class="step-icon">📹</div>
+                    <h3>Live Implementation</h3>
                     <ul>
-                        <li>240 everyday words chosen so they combine into sentences</li>
-                        <li>ASL Citizen signers are separate: 34 train, 5 validation, 11 test</li>
-                        <li>Keypoints extracted for every clip on Hamilton's HPC</li>
-                        <li>Missing hands are marked as missing, not filled with zeros</li>
+                        <li>Two-way video conferencing</li>
+                        <li>Real-time ASL to English translation</li>
+                        <li>Seamless workplace integration</li>
+                    </ul>
+                </div>
+                <div class="next-step-card">
+                    <div class="step-icon">📊</div>
+                    <h3>Data Expansion</h3>
+                    <ul>
+                        <li>Collect broader dataset (currently ~1,200 videos)</li>
+                        <li>Expand sign vocabulary</li>
+                        <li>Improve model accuracy</li>
+                    </ul>
+                </div>
+                <div class="next-step-card">
+                    <div class="step-icon">🌍</div>
+                    <h3>Deployment</h3>
+                    <ul>
+                        <li>Integration with Zoom & Teams</li>
+                        <li>Greater accessibility for all</li>
+                        <li>Enhanced collaboration</li>
                     </ul>
                 </div>
             </div>
         </div>
 
-        <!-- Slide 5: Pipeline -->
-        <div class="slide">
-            <h2>How It Works</h2>
-            <div class="deck flow">
-                <div class="card"><span class="tag">Browser</span><h3>Sign a word</h3><p>Countdown, then up to 10 seconds of webcam video</p></div>
-                <div class="arrow">→</div>
-                <div class="card"><span class="tag">MediaPipe</span><h3>Find the body</h3><p>67 points per frame; idle frames trimmed</p></div>
-                <div class="arrow">→</div>
-                <div class="card"><span class="tag">Our model</span><h3>Recognize</h3><p>BiLSTM with attention gives its top guesses</p></div>
-                <div class="arrow">→</div>
-                <div class="card"><span class="tag">Signer</span><h3>Next or Done</h3><p>Confirm or correct each word, then finish</p></div>
-                <div class="arrow">→</div>
-                <div class="card"><span class="tag">Claude API</span><h3>English</h3><p>Words only, no video: rewritten in English grammar</p></div>
-            </div>
-            <div class="note deck">The English step is kept separate from our model. The screen shows both what our model recognized and the final sentence. Without an API key, the words are simply joined.</div>
-        </div>
-
-        <!-- Slide 6: Model -->
-        <div class="slide">
-            <h2>The Model</h2>
-            <div class="deck grid2">
-                <div class="card">
-                    <h3>Architecture (2.96 million parameters)</h3>
-                    <ul>
-                        <li><b>Input:</b> 48 frames × 561 features: position, motion, hand shape, finger bends</li>
-                        <li><b>Embedding:</b> 256 units with layer normalization</li>
-                        <li><b>BiLSTM:</b> 2 layers, 256 units in each direction</li>
-                        <li><b>Attention:</b> learns which frames matter most</li>
-                        <li><b>Output:</b> a score for each of the 240 words</li>
-                    </ul>
-                </div>
-                <div class="card">
-                    <h3>Why these choices</h3>
-                    <ul>
-                        <li><b>Bidirectional:</b> the end of a sign helps explain its start</li>
-                        <li><b>Shoulder-centered:</b> distance from the camera matters less</li>
-                        <li><b>Balanced sampling:</b> rare words are not ignored</li>
-                        <li><b>Training:</b> AdamW, one-cycle learning rate, label smoothing 0.1, dropout 0.3, early stopping</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-
-        <!-- Slide 7: What improved it -->
-        <div class="slide">
-            <h2>What Made It Better</h2>
-            <div class="deck chart-card">
-                <div class="legend">Validation top-1 accuracy, average of 3 seeds</div>
-                <div id="chart-steps"></div><div class="tip"></div>
-            </div>
-            <div class="note deck">Hand-shape features helped most (+5.2 points), then attention (+3.6). Adding more dropout did not help (83.8%). We also tested changing the tracking settings, but the gain was too small to justify re-extracting the data.</div>
-        </div>
-
-        <!-- Slide 8: Training -->
-        <div class="slide">
-            <h2>Training and Validation Loss</h2>
-            <div class="deck chart-card">
-                <div class="legend"><span><i style="background:#3987e5"></i>Training loss</span><span><i style="background:#d95926"></i>Validation loss</span></div>
-                <div id="chart-loss"></div><div class="tip"></div>
-            </div>
-            <div class="note deck">Final model, seed 44. Best epoch 54: training loss 1.027, validation loss 0.680, validation accuracy 85.9%. Training loss is higher because training clips are augmented and dropout is on.</div>
-        </div>
-
-        <!-- Slide 9: Results -->
-        <div class="slide">
-            <h2>Test Results</h2>
-            <div class="deck">
-                <div class="grid4">
-                    <div class="card tile"><div class="big">80.4%</div><p>Top-1 accuracy<br>(baseline 68.1%)</p></div>
-                    <div class="card tile"><div class="big">95.2%</div><p>Top-5 accuracy<br>(baseline 90.3%)</p></div>
-                    <div class="card tile"><div class="big">80.3%</div><p>Average top-1, 3 seeds<br>(std. dev. 0.4 points)</p></div>
-                    <div class="card tile"><div class="big">3,613</div><p>Test clips from<br>11 unseen signers</p></div>
-                </div>
-                <div class="grid3" style="margin-top:22px">
-                    <div class="card"><h3>Easiest words</h3><p>WORK, LEARN, HELP, FAMILY, FRIEND, TEACHER and others: 100%</p></div>
-                    <div class="card"><h3>Hardest words</h3><p>SHOULD 8%, BUT 17%, GIVE 36%, FAVORITE 40%, FEEL 42%, HE 42%</p></div>
-                    <div class="card"><h3>Most confused</h3><p>BUT → DIFFERENT (10 times)<br>FAVORITE → COLOR (7)<br>PARTY → PLAY (5)</p></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Slide 10: Sentences -->
-        <div class="slide">
-            <h2>The Sentence Problem</h2>
-            <div class="deck grid2">
-                <div class="card">
-                    <h3>Continuous signing was hard</h3>
-                    <ul>
-                        <li>We slid a 48-frame window over joined test clips</li>
-                        <li><b>43.8% word error rate</b> on 40 four-word sequences</li>
-                        <li>Best of 189 window settings on validation: no gain on test</li>
-                        <li>The model learned single signs, so windows between two signs confuse it</li>
-                    </ul>
-                </div>
-                <div class="card">
-                    <h3>Our solution: one word at a time</h3>
-                    <ul>
-                        <li>Each sign is captured the way the model was trained</li>
-                        <li>The signer can fix a wrong word with one click</li>
-                        <li><b>Next</b> adds a word, <b>Done</b> builds the sentence</li>
-                        <li>Grammar step, for example:<br>TOMORROW FAMILY VISIT → “My family is visiting tomorrow.”</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-
-        <!-- Slide 11: Limitations and next steps -->
-        <div class="slide">
-            <h2>Limitations and Next Steps</h2>
-            <div class="deck grid2">
-                <div class="card">
-                    <h3>Limitations</h3>
-                    <ul>
-                        <li>240 words only, signed one at a time</li>
-                        <li>Look-alike signs are still confused</li>
-                        <li>Facial expressions, which carry ASL grammar, are not used</li>
-                        <li>Live webcam accuracy has not been measured yet</li>
-                        <li>The sentence step needs internet and an outside service</li>
-                    </ul>
-                </div>
-                <div class="card">
-                    <h3>Next steps</h3>
-                    <ul>
-                        <li>Connect the Claude API key and check the English sentences</li>
-                        <li>Measure accuracy on live signing</li>
-                        <li>Pretrain on all of ASL Citizen (2,731 signs)</li>
-                        <li>Train on partial signs so continuous signing works</li>
-                        <li>Get feedback from Deaf signers</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-
-        <!-- Slide 12: Live Demo -->
+        <!-- Slide 9: Live Demo -->
         <div class="slide demo-slide">
             <div class="demo-wrapper">
                 <div class="demo-header">
@@ -859,7 +813,7 @@
             // Inject the demo HTML directly into the container
             demoContainer.innerHTML = `
                 <style>
-                    #demo-container * { box-sizing: border-box; }
+                    #demo-container * { box-sizing: border-box; margin: 0; padding: 0; }
                     
                     .video-call-container {
                         display: grid;
@@ -909,8 +863,7 @@
                         align-items: center;
                         justify-content: center;
                         background: linear-gradient(145deg, #1e293b, #0f172a);
-                        padding: 24px 32px;
-                        overflow-y: auto;
+                        padding: 40px;
                         border-radius: 20px;
                         border-left: 2px solid rgba(255,255,255,0.05);
                     }
@@ -941,7 +894,7 @@
                     #label-confidence {
                         font-size: 20px;
                         color: #94a3b8;
-                        min-height: 24px;
+                        height: 24px;
                         text-align: center;
                     }
 
@@ -1027,19 +980,6 @@
                         z-index: 20;
                     }
 
-                    .line-title { align-self: flex-start; margin: 18px 0 6px; font-size: 13px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
-                    #alternatives, #sentence-words { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
-                    #alternatives { justify-content: center; margin-top: 10px; }
-                    #sentence-words { align-self: flex-start; }
-                    .chip { padding: 6px 14px; border-radius: 999px; border: 1px solid #38bdf8; background: transparent; color: #f1f5f9; font-size: 16px; }
-                    #alternatives .chip { cursor: pointer; }
-                    .chip.picked { background: #38bdf8; color: #0f172a; }
-                    .chip.unsure { border: 1px dashed #fbbf24; color: #fbbf24; }
-                    .sentence-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 14px; }
-                    .btn-quiet { background: #334155; }
-                    #english-text { align-self: flex-start; font-size: 26px; font-weight: 700; color: #f1f5f9; }
-                    #english-note { align-self: flex-start; margin-top: 6px; font-size: 13px; color: #fbbf24; }
-
                     .dot { width: 10px; height: 10px; border-radius: 50%; }
                     .dot.ok { background: #22c55e; }
                     .dot.err { background: #ef4444; }
@@ -1054,7 +994,7 @@
                             <span id="status-text">Connecting...</span>
                         </div>
                         <div id="control-panel">
-                            <button class="btn" id="btn-record">🎥 Sign first word</button>
+                            <button class="btn" id="btn-record">🎥 Sign to Translate (2s)</button>
                             <div id="recording-status">Recording: <span id="recording-timer">0.0</span>s</div>
                         </div>
                     </div>
@@ -1063,30 +1003,11 @@
                         <div id="translator-title">ASL Translator</div>
                         <div id="label-text">Waiting...</div>
                         <div id="label-confidence"></div>
-                        <div id="alternatives"></div>
-                        <div class="line-title">Signed</div>
-                        <div id="sentence-words"></div>
-                        <div class="sentence-buttons">
-                            <button class="btn" id="btn-next">Next word</button>
-                            <button class="btn" id="btn-done">Done</button>
-                            <button class="btn btn-quiet" id="btn-undo">Undo last</button>
-                            <button class="btn btn-quiet" id="btn-clear">Clear</button>
-                        </div>
-                        <div class="line-title">English</div>
-                        <div id="english-text">—</div>
-                        <div id="english-note"></div>
                     </div>
                 </div>
             `;
 
             // Initialize demo functionality
-            const RECORD_MS = 10000;    // longest recording; click again to stop sooner
-            const COUNTDOWN_S = 3;      // "get ready" seconds before recording starts
-            const MIN_CONFIDENCE = 50;  // 240-word model: ~77% average confidence when right, ~43% when wrong
-            const MAX_WORDS = 20;
-            let signs = [];             // one {top: [{word, confidence}], word, confirmed} per sign
-            let waiting = false;        // clip sent, word not back yet
-            let translating = false;
             let ws = null;
             let isRecording = false;
             let mediaRecorder = null;
@@ -1100,15 +1021,6 @@
             const recordingTimer = document.getElementById("recording-timer");
             const dotStatus = document.getElementById("dot-status");
             const statusText = document.getElementById("status-text");
-
-            const alternatives = document.getElementById("alternatives");
-            const sentenceWords = document.getElementById("sentence-words");
-            const englishText = document.getElementById("english-text");
-            const englishNote = document.getElementById("english-note");
-            const btnNext = document.getElementById("btn-next");
-            const btnDone = document.getElementById("btn-done");
-            const btnUndo = document.getElementById("btn-undo");
-            const btnClear = document.getElementById("btn-clear");
 
             async function initCamera() {
                 try {
@@ -1129,7 +1041,7 @@
 
                 ws.onopen = () => updateStatus(true);
                 ws.onerror = () => updateStatus(false);
-                ws.onclose = () => { updateStatus(false); if (waiting) { waiting = false; labelText.textContent = "Connection lost"; } refresh(); setTimeout(initWebSocket, 2000); };
+                ws.onclose = () => { updateStatus(false); setTimeout(initWebSocket, 2000); };
 
                 ws.onmessage = (ev) => {
                     const data = JSON.parse(ev.data);
@@ -1151,42 +1063,18 @@
 
             let recordStartTime = 0;
             let timerInterval = null;
-            let stopTimeout = null;
-            let countingDown = false;
 
-            function onRecordClick() {
-                if (isRecording) return stopRecording();   // second click = done signing
-                if (countingDown || waiting || translating) return;
-                if (signs.length >= MAX_WORDS) return;
+            function startRecording() {
+                if (isRecording) return;
                 if (!myVideo.srcObject) return alert("Camera not ready.");
                 if (!ws || ws.readyState !== WebSocket.OPEN) return alert("Backend not connected.");
 
-                // Countdown so there is time to get into position before recording starts
-                countingDown = true;
-                refresh();
-                alternatives.replaceChildren();
-                labelConfidence.textContent = "";
-                let n = COUNTDOWN_S;
-                labelText.textContent = `Get ready... ${n}`;
-                const tick = setInterval(() => {
-                    n -= 1;
-                    if (n > 0) {
-                        labelText.textContent = `Get ready... ${n}`;
-                        return;
-                    }
-                    clearInterval(tick);
-                    countingDown = false;
-                    labelText.textContent = "Sign now!";
-                    startRecording();
-                }, 1000);
-            }
-
-            function startRecording() {
                 isRecording = true;
                 recordedChunks = [];
 
-                refresh();
+                btnRecord.disabled = true;
                 btnRecord.classList.add("btn-recording");
+                btnRecord.textContent = "🔴 Recording...";
                 recordingStatus.classList.add("active");
 
                 recordStartTime = Date.now();
@@ -1202,30 +1090,24 @@
                 mediaRecorder.onstop = processRecording;
 
                 mediaRecorder.start();
-                stopTimeout = setTimeout(stopRecording, RECORD_MS);
+                setTimeout(stopRecording, 2000);
             }
 
             function stopRecording() {
-                if (!isRecording) return;
                 if (mediaRecorder && mediaRecorder.state !== "inactive")
                     mediaRecorder.stop();
 
-                clearTimeout(stopTimeout);
                 clearInterval(timerInterval);
                 isRecording = false;
 
-                waiting = true;              // cleared when the answer comes back
-                labelText.textContent = "Reading sign...";
                 btnRecord.classList.remove("btn-recording");
-                refresh();
+                btnRecord.textContent = "🎥 Sign to Translate (2s)";
                 recordingStatus.classList.remove("active");
             }
 
             function processRecording() {
                 if (!recordedChunks.length) {
-                    waiting = false;
-                    labelText.textContent = "Try again";
-                    refresh();
+                    btnRecord.disabled = false;
                     return;
                 }
 
@@ -1234,11 +1116,6 @@
 
                 reader.onload = () => {
                     const base64 = reader.result.split(",")[1];
-                    if (!ws || ws.readyState !== WebSocket.OPEN) {
-                        waiting = false;
-                        labelText.textContent = "Connection lost";
-                        return refresh();
-                    }
                     ws.send(JSON.stringify({
                         video: base64,
                         format: "webm",
@@ -1249,193 +1126,34 @@
                 reader.readAsDataURL(blob);
             }
 
-            btnRecord.addEventListener("click", onRecordClick);
-
-            // Button states and the list of signed words
-            function refresh() {
-                const busy = isRecording || countingDown || waiting || translating;
-                const full = signs.length >= MAX_WORDS;
-                btnRecord.disabled = !isRecording && (busy || full);
-                btnRecord.textContent = isRecording ? "⏹ Stop (finished this sign)"
-                    : signs.length ? "🎥 Sign next word" : "🎥 Sign first word";
-                btnNext.disabled = busy || full || !signs.length;
-                btnDone.disabled = btnUndo.disabled = btnClear.disabled = busy || !signs.length;
-                sentenceWords.replaceChildren(...signs.map(s => {
-                    const chip = document.createElement("span");
-                    const unsure = !s.confirmed && s.top[0].confidence * 100 < MIN_CONFIDENCE;
-                    chip.className = "chip" + (unsure ? " unsure" : "");
-                    chip.textContent = s.word.toUpperCase() + (unsure ? " ?" : "");
-                    return chip;
-                }));
-            }
-
-            function clearEnglish() {
-                englishText.textContent = "—";
-                englishNote.textContent = "";
-            }
-
-            // The model's top 3 for the newest sign: click one to correct or confirm it
-            function showAlternatives() {
-                const s = signs[signs.length - 1];
-                if (!s) return alternatives.replaceChildren();
-                alternatives.replaceChildren(...s.top.map(t => {
-                    const chip = document.createElement("button");
-                    chip.className = "chip" + (t.word === s.word ? " picked" : "");
-                    chip.textContent = `${t.word} ${Math.round(t.confidence * 100)}%`;
-                    chip.onclick = () => {
-                        if (isRecording || countingDown || waiting || translating) return;
-                        s.word = t.word;
-                        s.confirmed = true;
-                        labelText.textContent = t.word;
-                        labelConfidence.textContent = "Confirmed by you";
-                        clearEnglish();
-                        showAlternatives();
-                        refresh();
-                    };
-                    return chip;
-                }));
-            }
+            btnRecord.addEventListener("click", startRecording);
 
             function displayCaption(data) {
-                waiting = false;
                 if (data.error) {
+                    labelText.textContent = "Error";
+                    labelConfidence.textContent = "";
+                    btnRecord.disabled = false;
+                    return;
+                }
+
+                const confidence = Math.round((data.confidence || 0) * 100);
+
+                if (confidence < 70) {
                     labelText.textContent = "Try again";
-                    labelConfidence.textContent = data.error;
-                    return refresh();
+                    labelConfidence.textContent = "";
+                    btnRecord.disabled = false;
+                    return;
                 }
-                const top = data.top.slice(0, 3);
-                signs.push({ top, word: top[0].word, confirmed: false });
-                const confidence = Math.round(top[0].confidence * 100);
-                labelText.textContent = top[0].word;
-                labelConfidence.textContent = confidence < MIN_CONFIDENCE
-                    ? `Not sure (${confidence}%). Pick the right word, or Undo and sign again`
-                    : `${confidence}% confidence`;
-                clearEnglish();
-                showAlternatives();
-                refresh();
+
+                labelText.textContent = data.prediction || "Unknown";
+                labelConfidence.textContent = `${confidence}% confidence`;
+
+                btnRecord.disabled = false;
             }
 
-            async function translateSentence() {
-                translating = true;
-                englishText.textContent = "Translating...";
-                englishNote.textContent = "";
-                refresh();
-                try {
-                    const res = await fetch("http://localhost:8000/translate", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        // a word the signer confirmed goes alone, so it cannot be swapped
-                        body: JSON.stringify({ signs: signs.map(s => s.confirmed
-                            ? [{ word: s.word, confidence: 1 }] : s.top) })
-                    });
-                    if (!res.ok) throw new Error(`server error ${res.status}`);
-                    const out = await res.json();
-                    englishText.textContent = out.english;
-                    const swaps = signs.map((s, i) => [s.word, out.words_used[i]]).filter(([x, y]) => x !== y)
-                        .map(([x, y]) => `${x} read as ${y}`);
-                    englishNote.textContent = [out.note, ...swaps].filter(Boolean).join(" · ");
-                } catch (err) {
-                    englishText.textContent = "—";
-                    englishNote.textContent = `Translation failed: ${err.message}`;
-                }
-                translating = false;
-                refresh();
-            }
-
-            btnNext.addEventListener("click", onRecordClick);
-            btnDone.addEventListener("click", translateSentence);
-            btnUndo.addEventListener("click", () => {
-                signs.pop();
-                const s = signs[signs.length - 1];
-                labelText.textContent = s ? s.word : "Waiting...";
-                labelConfidence.textContent = "";
-                clearEnglish();
-                showAlternatives();
-                refresh();
-            });
-            btnClear.addEventListener("click", () => {
-                signs = [];
-                labelText.textContent = "Waiting...";
-                labelConfidence.textContent = "";
-                clearEnglish();
-                showAlternatives();
-                refresh();
-            });
-
-            refresh();
             initCamera();
             initWebSocket();
         }
-
-        // ---- Result charts (numbers from the HPC runs) ----
-        const TRAIN_LOSS = [5.473, 5.254, 4.397, 3.669, 3.256, 2.957, 2.733, 2.497, 2.32, 2.204, 2.075, 1.924, 1.867, 1.768, 1.698, 1.659, 1.623, 1.585, 1.526, 1.486, 1.45, 1.422, 1.413, 1.386, 1.349, 1.323, 1.281, 1.28, 1.28, 1.246, 1.222, 1.223, 1.193, 1.182, 1.177, 1.165, 1.162, 1.144, 1.135, 1.12, 1.106, 1.096, 1.084, 1.087, 1.074, 1.067, 1.056, 1.058, 1.051, 1.048, 1.041, 1.033, 1.025, 1.027, 1.024, 1.023, 1.014, 1.012, 1.012, 1.005, 1.0, 0.997, 0.995, 0.996, 0.992, 0.993, 0.989, 0.988, 0.984];
-        const VAL_LOSS = [5.456, 4.749, 3.746, 3.184, 2.578, 2.373, 1.966, 1.847, 1.618, 1.4, 1.385, 1.344, 1.157, 1.27, 1.092, 1.125, 1.098, 0.985, 0.979, 0.952, 0.967, 0.985, 0.875, 0.879, 0.794, 0.796, 0.814, 0.825, 0.817, 0.84, 0.858, 0.88, 0.812, 0.804, 0.797, 0.729, 0.755, 0.796, 0.735, 0.751, 0.733, 0.721, 0.752, 0.705, 0.716, 0.747, 0.743, 0.747, 0.744, 0.703, 0.703, 0.673, 0.689, 0.68, 0.68, 0.701, 0.703, 0.677, 0.694, 0.678, 0.691, 0.674, 0.681, 0.703, 0.694, 0.709, 0.7, 0.69, 0.682];
-        const svgEl = (tag, attrs, text) => {
-            const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-            for (const k in attrs) el.setAttribute(k, attrs[k]);
-            if (text !== undefined) el.textContent = text;
-            return el;
-        };
-        function showTip(host, ev, text) {
-            const card = host.closest(".chart-card"), tip = card.querySelector(".tip"), r = card.getBoundingClientRect();
-            tip.textContent = text;
-            tip.style.display = "block";
-            tip.style.left = Math.min(ev.clientX - r.left + 14, r.width - tip.offsetWidth - 8) + "px";
-            tip.style.top = (ev.clientY - r.top - 36) + "px";
-        }
-        const hideTip = host => { host.closest(".chart-card").querySelector(".tip").style.display = "none"; };
-
-        (function stepsChart() {
-            const host = document.getElementById("chart-steps");
-            const rows = [["Baseline features", 75.4], ["+ hand shape and finger bends", 80.6],
-                          ["+ stronger augmentation", 81.4], ["+ attention (final model)", 85.0]];
-            const svg = svgEl("svg", { viewBox: "0 0 1000 250", role: "img", "aria-label": "Validation accuracy: " + rows.map(r => r.join(" ")).join("%, ") + "%" });
-            const x = v => 260 + v / 100 * 680;
-            [0, 25, 50, 75, 100].forEach(v => {
-                svg.append(svgEl("line", { x1: x(v), x2: x(v), y1: 8, y2: 220, stroke: "#26324f" }));
-                svg.append(svgEl("text", { x: x(v), y: 240, "text-anchor": "middle" }, v + "%"));
-            });
-            rows.forEach(([name, v], i) => {
-                const y = 22 + i * 52, w = x(v) - x(0);
-                svg.append(svgEl("text", { x: 248, y: y + 16, "text-anchor": "end" }, name));
-                const bar = svgEl("path", { d: `M${x(0)},${y}h${w - 4}a4,4 0 0 1 4,4v16a4,4 0 0 1 -4,4h${4 - w}z`, fill: "#3987e5" });
-                const hit = svgEl("rect", { x: 0, y: y - 12, width: 1000, height: 48, fill: "transparent" });
-                hit.addEventListener("mousemove", e => showTip(host, e, `${name}: ${v.toFixed(1)}%`));
-                hit.addEventListener("mouseleave", () => hideTip(host));
-                svg.append(bar, svgEl("text", { x: x(v) + 8, y: y + 17, class: "strong" }, v.toFixed(1) + "%"), hit);
-            });
-            host.append(svg);
-        })();
-
-        (function lossChart() {
-            const host = document.getElementById("chart-loss"), n = TRAIN_LOSS.length;
-            const svg = svgEl("svg", { viewBox: "0 0 1000 360", role: "img", "aria-label": "Training and validation loss over 69 epochs" });
-            const x = e => 50 + (e - 1) / (n - 1) * 840, y = v => 320 - v / 6 * 305;
-            [0, 2, 4, 6].forEach(v => {
-                svg.append(svgEl("line", { x1: 50, x2: 890, y1: y(v), y2: y(v), stroke: "#26324f" }));
-                svg.append(svgEl("text", { x: 40, y: y(v) + 4, "text-anchor": "end" }, v));
-            });
-            [1, 10, 20, 30, 40, 50, 60].forEach(e => svg.append(svgEl("text", { x: x(e), y: 340, "text-anchor": "middle" }, e)));
-            svg.append(svgEl("text", { x: 470, y: 357, "text-anchor": "middle" }, "Epoch"));
-            svg.append(svgEl("line", { x1: x(54), x2: x(54), y1: 60, y2: 320, stroke: "#64748b" }));
-            svg.append(svgEl("text", { x: x(54), y: 50, "text-anchor": "middle" }, "Best epoch: 54"));
-            [[TRAIN_LOSS, "#3987e5", "Training", -4], [VAL_LOSS, "#d95926", "Validation", 12]].forEach(([d, color, name, dy]) => {
-                svg.append(svgEl("polyline", { points: d.map((v, i) => `${x(i + 1)},${y(v)}`).join(" "), fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
-                svg.append(svgEl("circle", { cx: x(n), cy: y(d[n - 1]), r: 4, fill: color, stroke: "#0f172a", "stroke-width": 2 }));
-                svg.append(svgEl("text", { x: x(n) + 10, y: y(d[n - 1]) + dy }, `${name} ${d[n - 1].toFixed(2)}`));
-            });
-            const cross = svgEl("line", { y1: 15, y2: 320, stroke: "#94a3b8", visibility: "hidden" });
-            const hit = svgEl("rect", { x: 50, y: 10, width: 840, height: 310, fill: "transparent" });
-            hit.addEventListener("mousemove", ev => {
-                const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * 1000;
-                const e = Math.max(1, Math.min(n, Math.round((px - 50) / 840 * (n - 1)) + 1));
-                cross.setAttribute("x1", x(e)); cross.setAttribute("x2", x(e)); cross.setAttribute("visibility", "visible");
-                showTip(host, ev, `Epoch ${e}: training ${TRAIN_LOSS[e - 1].toFixed(2)}, validation ${VAL_LOSS[e - 1].toFixed(2)}`);
-            });
-            hit.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(host); });
-            svg.append(cross, hit);
-            host.append(svg);
-        })();
 
         // Keyboard navigation
         document.addEventListener('keydown', (e) => {

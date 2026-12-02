@@ -10,7 +10,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from sign_data import SignDataset, read_manifest
-from sign_model import load_run
+from sign_model import SignBiLSTM
 
 
 @torch.no_grad()
@@ -19,8 +19,6 @@ def main():
     ap.add_argument("--data-root", default="/hpc/rregistr/366_final_project/data")
     ap.add_argument("--run-name", default="baseline")
     ap.add_argument("--batch-size", type=int, default=64)
-    ap.add_argument("--split", choices=["val", "test"], default="val",
-                    help="use val while comparing models; use test only for the final model")
     args = ap.parse_args()
 
     run_dir = os.path.join(args.data_root, "runs", args.run_name)
@@ -28,11 +26,13 @@ def main():
         words = json.load(f)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model, feature_set = load_run(run_dir, len(words), device)
+    model = SignBiLSTM(len(words)).to(device)
+    model.load_state_dict(torch.load(os.path.join(run_dir, "best.pt"), map_location=device))
+    model.eval()
 
     rows, _ = read_manifest(args.data_root)
-    eval_set = SignDataset(rows, args.data_root, args.split, train=False, feature_set=feature_set)
-    loader = DataLoader(eval_set, batch_size=args.batch_size, shuffle=False)
+    test_set = SignDataset(rows, args.data_root, "test", train=False)
+    loader = DataLoader(test_set, batch_size=args.batch_size, shuffle=False)
 
     confusions = Counter()
     correct_confs, wrong_confs = [], []
@@ -57,7 +57,7 @@ def main():
             if true_idx in preds[:5]:
                 top5_hits += 1
 
-    print(f"{args.split} clips: {total}")
+    print(f"Test Clips: {total}")
     print(f"Top-1: {top1_hits / total:.2%} | Top-3: {top3_hits / total:.2%} | Top-5: {top5_hits / total:.2%}")
     print(f"Mean confidence when RIGHT: {np.mean(correct_confs):.3f} | when WRONG: {np.mean(wrong_confs):.3f}\n")
 
@@ -65,7 +65,7 @@ def main():
     for (true_w, pred_w), count in confusions.most_common(25):
         print(f"  {true_w:18s} -> {pred_w:18s} ({count} times)")
 
-    out_csv = os.path.join(run_dir, f"confusion_pairs_{args.split}.csv")
+    out_csv = os.path.join(run_dir, "confusion_pairs.csv")
     with open(out_csv, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["true_word", "predicted_word", "count"])

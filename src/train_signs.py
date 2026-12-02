@@ -17,7 +17,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from sign_data import NUM_FRAMES, SignDataset, feature_dim, read_manifest
+from sign_data import FEATURE_DIM, NUM_FRAMES, SignDataset, read_manifest
 from sign_model import SignBiLSTM
 
 
@@ -64,12 +64,6 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="clips per split, for a quick test")
     ap.add_argument("--allow-missing", action="store_true",
                     help="train even if some keypoint files do not exist yet (testing only)")
-    ap.add_argument("--features", choices=["base", "hand"], default="base")
-    ap.add_argument("--strong-augment", action="store_true")
-    ap.add_argument("--pooling", choices=["mean", "attention"], default="mean")
-    ap.add_argument("--dropout", type=float, default=0.3)
-    ap.add_argument("--no-test", action="store_true",
-                    help="do not load or score the test set (use this while comparing models)")
     args = ap.parse_args()
 
     random.seed(args.seed)
@@ -79,14 +73,11 @@ def main():
     print(f"Device: {device}", flush=True)
 
     rows, words = read_manifest(args.data_root)
-    data_opts = dict(limit=args.limit, feature_set=args.features)
-    train_set = SignDataset(rows, args.data_root, "train", train=True,
-                            strong=args.strong_augment, **data_opts)
-    val_set = SignDataset(rows, args.data_root, "val", **data_opts)
-    test_set = None if args.no_test else SignDataset(rows, args.data_root, "test", **data_opts)
-    missing = train_set.missing + val_set.missing + (test_set.missing if test_set else 0)
-    print(f"{len(words)} words | train {len(train_set)}, val {len(val_set)}, "
-          f"test {len(test_set) if test_set else 'not used'} "
+    train_set = SignDataset(rows, args.data_root, "train", train=True, limit=args.limit)
+    val_set = SignDataset(rows, args.data_root, "val", limit=args.limit)
+    test_set = SignDataset(rows, args.data_root, "test", limit=args.limit)
+    missing = train_set.missing + val_set.missing + test_set.missing
+    print(f"{len(words)} words | train {len(train_set)}, val {len(val_set)}, test {len(test_set)} "
           f"| {missing} clips without keypoints", flush=True)
     if missing and not args.allow_missing:
         raise SystemExit("Extraction is not finished. Wait for it, or pass --allow-missing to test.")
@@ -96,15 +87,14 @@ def main():
                   worker_init_fn=seed_worker)
     train_loader = DataLoader(train_set, sampler=train_set.balanced_sampler(), drop_last=True, **common)
     val_loader = DataLoader(val_set, shuffle=False, **common)
-    test_loader = DataLoader(test_set, shuffle=False, **common) if test_set else None
+    test_loader = DataLoader(test_set, shuffle=False, **common)
 
     out_dir = os.path.join(args.data_root, "runs", args.run_name)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "labels.json"), "w") as f:
         json.dump(words, f, indent=2)
 
-    model = SignBiLSTM(len(words), input_size=feature_dim(args.features), dropout=args.dropout,
-                       pooling=args.pooling).to(device)
+    model = SignBiLSTM(len(words)).to(device)
     print(f"Parameters: {sum(p.numel() for p in model.parameters()):,}", flush=True)
     loss_fn = nn.CrossEntropyLoss(label_smoothing=args.label_smoothing)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
@@ -150,30 +140,26 @@ def main():
 
     model.load_state_dict(torch.load(best_path, map_location=device))
     val = evaluate(model, val_loader, device, len(words))
-    test = evaluate(model, test_loader, device, len(words)) if test_loader else None
+    test = evaluate(model, test_loader, device, len(words))
 
-    if test:
-        with open(os.path.join(out_dir, "per_word.csv"), "w", newline="") as f:
-            writer = csv.writer(f)
-            writer.writerow(["word", "test_clips", "test_correct", "test_top1"])
-            for i, word in enumerate(words):
-                n = int(test["word_total"][i])
-                writer.writerow([word, n, int(test["word_correct"][i]),
-                                 round(test["word_correct"][i] / n, 4) if n else ""])
+    with open(os.path.join(out_dir, "per_word.csv"), "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["word", "test_clips", "test_correct", "test_top1"])
+        for i, word in enumerate(words):
+            n = int(test["word_total"][i])
+            writer.writerow([word, n, int(test["word_correct"][i]),
+                             round(test["word_correct"][i] / n, 4) if n else ""])
 
     keep = ("loss", "top1", "top5", "clips")
     results = {"best_epoch": best_epoch, "num_words": len(words), "num_frames": NUM_FRAMES,
-               "feature_dim": feature_dim(args.features), "train_clips": len(train_set),
+               "feature_dim": FEATURE_DIM, "train_clips": len(train_set),
                "missing_clips": missing, "minutes": round((time.time() - start) / 60, 1),
-               "val": {k: val[k] for k in keep},
-               "test": {k: test[k] for k in keep} if test else None,
+               "val": {k: val[k] for k in keep}, "test": {k: test[k] for k in keep},
                "args": vars(args)}
     with open(os.path.join(out_dir, "results.json"), "w") as f:
         json.dump(results, f, indent=2)
-    summary = f"Best epoch {best_epoch} | val top-1 {val['top1']:.4f} top-5 {val['top5']:.4f}"
-    if test:
-        summary += f" | TEST top-1 {test['top1']:.4f} top-5 {test['top5']:.4f}"
-    print(summary, flush=True)
+    print(f"Best epoch {best_epoch} | val top-1 {val['top1']:.4f} top-5 {val['top5']:.4f} "
+          f"| TEST top-1 {test['top1']:.4f} top-5 {test['top5']:.4f}", flush=True)
     print(f"Saved to {out_dir}", flush=True)
 
 
