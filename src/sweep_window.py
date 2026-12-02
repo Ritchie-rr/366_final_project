@@ -12,6 +12,13 @@ from sign_data import preprocess, read_manifest, to_features
 from sign_model import load_run
 from test_sentence import build_synthetic_sentence, levenshtein
 
+DEFAULT_DATA_ROOT = os.environ.get(
+    "ASL_DATA_ROOT",
+    "/hpc/gkobea/asl-data"
+    if os.environ.get("USER") == "gkobea"
+    else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data")),
+)
+
 DEFAULT = (48, 8, 0.45, 2)  # win_size, stride, conf_thresh, min_hits used so far
 
 
@@ -73,7 +80,7 @@ def run_split(model, sentences, words, device, feature_set, sizes):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", default="/hpc/gkobea/asl-data")
+    ap.add_argument("--data-root", default=DEFAULT_DATA_ROOT)
     ap.add_argument("--run-name", default="final_hand_aug_attn_s44")
     ap.add_argument("--num-sentences", type=int, default=100)
     ap.add_argument("--words-per-sentence", type=int, default=4)

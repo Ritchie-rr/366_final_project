@@ -12,11 +12,17 @@ from torch.utils.data import DataLoader
 from sign_data import SignDataset, read_manifest
 from sign_model import load_run
 
+DEFAULT_DATA_ROOT = os.environ.get(
+    "ASL_DATA_ROOT",
+    "/hpc/gkobea/asl-data"
+    if os.environ.get("USER") == "gkobea"
+    else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data")),
+)
 
 @torch.no_grad()
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", default="/hpc/rregistr/366_final_project/data")
+    ap.add_argument("--data-root", default=DEFAULT_DATA_ROOT)
     ap.add_argument("--run-name", default="baseline")
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--split", choices=["val", "test"], default="val",

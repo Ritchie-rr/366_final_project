@@ -11,6 +11,13 @@ from sign_data import preprocess, read_manifest, to_features
 from sign_model import load_run
 
 
+DEFAULT_DATA_ROOT = os.environ.get(
+    "ASL_DATA_ROOT",
+    "/hpc/gkobea/asl-data"
+    if os.environ.get("USER") == "gkobea"
+    else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data")),
+)
+
 def levenshtein(ref, hyp):
     """Word-level edit distance for Word Error Rate (WER)."""
     dp = [[i + j if i * j == 0 else 0 for j in range(len(hyp) + 1)] for i in range(len(ref) + 1)]
@@ -87,7 +94,7 @@ def build_synthetic_sentence(rows, data_root, num_words=4, split="val"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", default="/hpc/rregistr/366_final_project/data")
+    ap.add_argument("--data-root", default=DEFAULT_DATA_ROOT)
     ap.add_argument("--run-name", default="baseline")
     ap.add_argument("--npy", default="", help="Path to a single multi-word .npy keypoint file")
     ap.add_argument("--num-synthetic", type=int, default=15, help="Number of synthetic test sentences")

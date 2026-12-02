@@ -20,6 +20,12 @@ from torch.utils.data import DataLoader
 from sign_data import NUM_FRAMES, SignDataset, feature_dim, read_manifest
 from sign_model import SignBiLSTM
 
+DEFAULT_DATA_ROOT = os.environ.get(
+    "ASL_DATA_ROOT",
+    "/hpc/gkobea/asl-data"
+    if os.environ.get("USER") == "gkobea"
+    else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data")),
+)
 
 def seed_worker(worker_id):
     seed = torch.initial_seed() % 2**32
@@ -51,7 +57,7 @@ def evaluate(model, loader, device, num_classes):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", default="/hpc/gkobea/asl-data")
+    ap.add_argument("--data-root", default=DEFAULT_DATA_ROOT)
     ap.add_argument("--run-name", default="baseline")
     ap.add_argument("--epochs", type=int, default=80)
     ap.add_argument("--patience", type=int, default=15)

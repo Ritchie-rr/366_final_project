@@ -1,7 +1,6 @@
 #!/bin/bash
 # Compare model upgrades on validation accuracy only. The test set is not loaded.
-#   Submit:  sbatch src/step1_experiments.sbatch
-#   Results: /hpc/gkobea/asl-data/runs/step1_*/results.json
+#   Submit from repo root: sbatch src/step1_experiments.sbatch
 #SBATCH --job-name=asl-step1
 #SBATCH --partition=students
 #SBATCH --nodes=1
@@ -10,18 +9,27 @@
 #SBATCH --mem=24G
 #SBATCH --gres=gpu:1
 #SBATCH --time=03:00:00
-#SBATCH --output=/hpc/gkobea/asl-data/logs/step1_%j.out
+#SBATCH --output=logs/step1_%j.out
 
 set -euo pipefail
-source /hpc/gkobea/miniconda3/etc/profile.d/conda.sh
-conda activate asl
-cd /hpc/gkobea/asl_project
+cd "$SLURM_SUBMIT_DIR"
+mkdir -p logs
+
+if [ "$USER" = "rregistr" ]; then
+    source /home/rregistr/miniconda3/etc/profile.d/conda.sh
+    conda activate asl_mp
+    DATA_ROOT="$SLURM_SUBMIT_DIR/data"
+else
+    source /hpc/gkobea/miniconda3/etc/profile.d/conda.sh
+    conda activate asl
+    DATA_ROOT="${ASL_DATA_ROOT:-/hpc/gkobea/asl-data}"
+fi
 
 run() {
     local name=$1; shift
     for seed in 42 43 44; do
         echo "=== $name seed $seed"
-        python src/train_signs.py --data-root /hpc/gkobea/asl-data --no-test \
+        python src/train_signs.py --data-root "$DATA_ROOT" --no-test \
             --run-name "step1_${name}_s${seed}" --seed "$seed" "$@"
     done
 }
