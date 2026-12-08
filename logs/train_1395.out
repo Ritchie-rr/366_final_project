@@ -1,0 +1,115 @@
+Device: cuda
+240 words | train 6167, val 1091, test 3613 | 0 clips without keypoints
+Parameters: 2,962,929
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from /home/rregistr/.netrc.
+wandb: Currently logged in as: rregistr (rregistr-hamilton-college) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.3
+wandb: Run data is saved locally in /hpc/rregistr/366_final_project/data/runs/step1_hand_aug_attn_s44/wandb/run-20261208_033547-pxiekqkx
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run step1_hand_aug_attn_s44
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/rregistr-hamilton-college/cs366-asl-240
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/rregistr-hamilton-college/cs366-asl-240/runs/pxiekqkx
+Epoch 1/80 | train loss 5.475 | val loss 5.458 | val top-1 0.011 top-5 0.061 | 0.1 min
+Epoch 2/80 | train loss 5.252 | val loss 4.787 | val top-1 0.049 top-5 0.170 | 0.1 min
+Epoch 3/80 | train loss 4.455 | val loss 3.783 | val top-1 0.163 top-5 0.420 | 0.1 min
+Epoch 4/80 | train loss 3.743 | val loss 3.020 | val top-1 0.256 top-5 0.636 | 0.1 min
+Epoch 5/80 | train loss 3.321 | val loss 2.525 | val top-1 0.367 top-5 0.731 | 0.1 min
+Epoch 6/80 | train loss 2.954 | val loss 2.285 | val top-1 0.416 top-5 0.781 | 0.2 min
+Epoch 7/80 | train loss 2.754 | val loss 1.903 | val top-1 0.503 top-5 0.848 | 0.2 min
+Epoch 8/80 | train loss 2.503 | val loss 1.819 | val top-1 0.514 top-5 0.856 | 0.2 min
+Epoch 9/80 | train loss 2.329 | val loss 1.644 | val top-1 0.562 top-5 0.870 | 0.2 min
+Epoch 10/80 | train loss 2.144 | val loss 1.441 | val top-1 0.615 top-5 0.915 | 0.2 min
+Epoch 11/80 | train loss 2.017 | val loss 1.388 | val top-1 0.635 top-5 0.932 | 0.3 min
+Epoch 12/80 | train loss 1.947 | val loss 1.286 | val top-1 0.643 top-5 0.925 | 0.3 min
+Epoch 13/80 | train loss 1.872 | val loss 1.208 | val top-1 0.683 top-5 0.937 | 0.3 min
+Epoch 14/80 | train loss 1.789 | val loss 1.095 | val top-1 0.707 top-5 0.942 | 0.3 min
+Epoch 15/80 | train loss 1.721 | val loss 1.025 | val top-1 0.731 top-5 0.945 | 0.3 min
+Epoch 16/80 | train loss 1.677 | val loss 1.003 | val top-1 0.720 top-5 0.947 | 0.4 min
+Epoch 17/80 | train loss 1.604 | val loss 1.038 | val top-1 0.707 top-5 0.942 | 0.4 min
+Epoch 18/80 | train loss 1.579 | val loss 0.959 | val top-1 0.747 top-5 0.958 | 0.4 min
+Epoch 19/80 | train loss 1.505 | val loss 0.931 | val top-1 0.752 top-5 0.961 | 0.4 min
+Epoch 20/80 | train loss 1.492 | val loss 0.973 | val top-1 0.736 top-5 0.952 | 0.4 min
+Epoch 21/80 | train loss 1.447 | val loss 0.980 | val top-1 0.749 top-5 0.951 | 0.4 min
+Epoch 22/80 | train loss 1.427 | val loss 0.888 | val top-1 0.763 top-5 0.960 | 0.5 min
+Epoch 23/80 | train loss 1.392 | val loss 0.928 | val top-1 0.757 top-5 0.961 | 0.5 min
+Epoch 24/80 | train loss 1.344 | val loss 0.892 | val top-1 0.764 top-5 0.961 | 0.5 min
+Epoch 25/80 | train loss 1.353 | val loss 0.886 | val top-1 0.758 top-5 0.956 | 0.5 min
+Epoch 26/80 | train loss 1.322 | val loss 0.869 | val top-1 0.761 top-5 0.969 | 0.5 min
+Epoch 27/80 | train loss 1.305 | val loss 0.792 | val top-1 0.781 top-5 0.971 | 0.6 min
+Epoch 28/80 | train loss 1.285 | val loss 0.897 | val top-1 0.765 top-5 0.954 | 0.6 min
+Epoch 29/80 | train loss 1.282 | val loss 0.852 | val top-1 0.774 top-5 0.964 | 0.6 min
+Epoch 30/80 | train loss 1.249 | val loss 0.797 | val top-1 0.787 top-5 0.963 | 0.6 min
+Epoch 31/80 | train loss 1.225 | val loss 0.786 | val top-1 0.795 top-5 0.962 | 0.6 min
+Epoch 32/80 | train loss 1.211 | val loss 0.769 | val top-1 0.810 top-5 0.970 | 0.6 min
+Epoch 33/80 | train loss 1.205 | val loss 0.789 | val top-1 0.797 top-5 0.961 | 0.7 min
+Epoch 34/80 | train loss 1.185 | val loss 0.780 | val top-1 0.799 top-5 0.973 | 0.7 min
+Epoch 35/80 | train loss 1.178 | val loss 0.765 | val top-1 0.806 top-5 0.968 | 0.7 min
+Epoch 36/80 | train loss 1.165 | val loss 0.787 | val top-1 0.796 top-5 0.971 | 0.7 min
+Epoch 37/80 | train loss 1.190 | val loss 0.833 | val top-1 0.788 top-5 0.967 | 0.7 min
+Epoch 38/80 | train loss 1.157 | val loss 0.759 | val top-1 0.808 top-5 0.966 | 0.8 min
+Epoch 39/80 | train loss 1.127 | val loss 0.753 | val top-1 0.807 top-5 0.967 | 0.8 min
+Epoch 40/80 | train loss 1.113 | val loss 0.772 | val top-1 0.810 top-5 0.967 | 0.8 min
+Epoch 41/80 | train loss 1.113 | val loss 0.743 | val top-1 0.815 top-5 0.974 | 0.8 min
+Epoch 42/80 | train loss 1.098 | val loss 0.807 | val top-1 0.808 top-5 0.966 | 0.8 min
+Epoch 43/80 | train loss 1.088 | val loss 0.744 | val top-1 0.817 top-5 0.970 | 0.8 min
+Epoch 44/80 | train loss 1.093 | val loss 0.791 | val top-1 0.812 top-5 0.970 | 0.9 min
+Epoch 45/80 | train loss 1.089 | val loss 0.729 | val top-1 0.827 top-5 0.972 | 0.9 min
+Epoch 46/80 | train loss 1.069 | val loss 0.754 | val top-1 0.818 top-5 0.974 | 0.9 min
+Epoch 47/80 | train loss 1.064 | val loss 0.692 | val top-1 0.832 top-5 0.975 | 0.9 min
+Epoch 48/80 | train loss 1.054 | val loss 0.723 | val top-1 0.828 top-5 0.973 | 1.0 min
+Epoch 49/80 | train loss 1.054 | val loss 0.733 | val top-1 0.820 top-5 0.976 | 1.0 min
+Epoch 50/80 | train loss 1.039 | val loss 0.725 | val top-1 0.827 top-5 0.973 | 1.0 min
+Epoch 51/80 | train loss 1.033 | val loss 0.744 | val top-1 0.817 top-5 0.976 | 1.0 min
+Epoch 52/80 | train loss 1.030 | val loss 0.760 | val top-1 0.829 top-5 0.973 | 1.0 min
+Epoch 53/80 | train loss 1.023 | val loss 0.741 | val top-1 0.830 top-5 0.973 | 1.0 min
+Epoch 54/80 | train loss 1.020 | val loss 0.770 | val top-1 0.813 top-5 0.969 | 1.1 min
+Epoch 55/80 | train loss 1.013 | val loss 0.747 | val top-1 0.827 top-5 0.972 | 1.1 min
+Epoch 56/80 | train loss 1.016 | val loss 0.714 | val top-1 0.831 top-5 0.975 | 1.1 min
+Epoch 57/80 | train loss 1.012 | val loss 0.729 | val top-1 0.832 top-5 0.977 | 1.1 min
+Epoch 58/80 | train loss 1.009 | val loss 0.714 | val top-1 0.848 top-5 0.976 | 1.1 min
+Epoch 59/80 | train loss 1.009 | val loss 0.711 | val top-1 0.838 top-5 0.975 | 1.2 min
+Epoch 60/80 | train loss 0.998 | val loss 0.720 | val top-1 0.842 top-5 0.973 | 1.2 min
+Epoch 61/80 | train loss 1.001 | val loss 0.716 | val top-1 0.840 top-5 0.974 | 1.2 min
+Epoch 62/80 | train loss 0.996 | val loss 0.704 | val top-1 0.840 top-5 0.974 | 1.2 min
+Epoch 63/80 | train loss 0.999 | val loss 0.697 | val top-1 0.844 top-5 0.973 | 1.2 min
+Epoch 64/80 | train loss 0.992 | val loss 0.721 | val top-1 0.835 top-5 0.973 | 1.2 min
+Epoch 65/80 | train loss 0.995 | val loss 0.705 | val top-1 0.840 top-5 0.976 | 1.3 min
+Epoch 66/80 | train loss 0.992 | val loss 0.720 | val top-1 0.838 top-5 0.976 | 1.3 min
+Epoch 67/80 | train loss 0.987 | val loss 0.718 | val top-1 0.835 top-5 0.973 | 1.3 min
+Epoch 68/80 | train loss 0.985 | val loss 0.734 | val top-1 0.833 top-5 0.973 | 1.3 min
+Epoch 69/80 | train loss 0.982 | val loss 0.717 | val top-1 0.838 top-5 0.973 | 1.3 min
+Epoch 70/80 | train loss 0.984 | val loss 0.711 | val top-1 0.834 top-5 0.974 | 1.3 min
+Epoch 71/80 | train loss 0.983 | val loss 0.718 | val top-1 0.833 top-5 0.974 | 1.4 min
+Epoch 72/80 | train loss 0.981 | val loss 0.707 | val top-1 0.838 top-5 0.976 | 1.4 min
+Epoch 73/80 | train loss 0.980 | val loss 0.712 | val top-1 0.843 top-5 0.976 | 1.4 min
+Early stopping.
+wandb: updating run metadata
+wandb: uploading config.yaml; uploading output.log; uploading wandb-summary.json
+wandb: 
+wandb: Run history:
+wandb:      epoch ▁▁▁▁▁▂▂▂▂▂▃▃▃▃▃▃▃▃▄▄▄▄▄▄▄▅▅▅▆▆▆▆▇▇▇▇▇███
+wandb:         lr ▁▃▅▆▇██████▇▇▇▇▇▇▆▆▆▆▅▅▅▅▄▄▄▃▃▂▂▂▂▂▁▁▁▁▁
+wandb: train_loss ██▅▄▃▂▂▂▂▂▂▂▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:   val_loss █▆▃▂▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:   val_top1 ▁▄▄▅▅▆▆▇▆▇▇▇▇▇▇▇▇███████████████████████
+wandb:   val_top5 ▁▂▄▅▆▇▇█████████████████████████████████
+wandb: 
+wandb: Run summary:
+wandb:    best_epoch 58
+wandb: best_val_top1 0.84785
+wandb: best_val_top5 0.97617
+wandb:         epoch 73
+wandb:            lr 2e-05
+wandb:     test_loss 0.90447
+wandb:     test_top1 0.8021
+wandb:     test_top5 0.95239
+wandb:    train_loss 0.98
+wandb:      val_loss 0.712
+wandb:            +2 ...
+wandb: 
+wandb: 🚀 View run step1_hand_aug_attn_s44 at: https://forge.coreweave.com/wandb/rregistr-hamilton-college/cs366-asl-240/runs/pxiekqkx
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/rregistr-hamilton-college/cs366-asl-240
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: ./data/runs/step1_hand_aug_attn_s44/wandb/run-20261208_033547-pxiekqkx/logs
+Best epoch 58 | val top-1 0.8478 top-5 0.9762 | TEST top-1 0.8021 top-5 0.9524
+Saved to /hpc/rregistr/366_final_project/data/runs/step1_hand_aug_attn_s44

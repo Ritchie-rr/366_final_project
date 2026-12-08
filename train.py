@@ -1,14 +1,6 @@
-import os, sys
-ROOT = os.path.dirname(os.path.abspath(__file__))
-if os.path.basename(ROOT) == "backend":
-    ROOT = os.path.dirname(ROOT)
-for folder in ("data_src", "model_src"):
-    sys.path.insert(0, os.path.join(ROOT, folder))
-
-
 """Train the 240-word model and evaluate it on ASL Citizen's held-out test signers.
 
-    python src/train_signs.py --data-root /hpc/gkobea/asl-data --run-name baseline
+    python train.py --run-name step1_hand_aug_attn_s44 --features hand --strong-augment --pooling attention --wandb
 
 Saves best.pt, labels.json, history.csv, per_word.csv and results.json to
 <data-root>/runs/<run-name>. The test set is only used once, after training.
@@ -18,22 +10,33 @@ import csv
 import json
 import os
 import random
+import sys
 import time
 
-import numpy as np
-import torch
-from torch import nn
-from torch.utils.data import DataLoader
+ROOT = os.path.dirname(os.path.abspath(__file__))
+for folder in ("data_src", "model_src"):
+    sys.path.insert(0, os.path.join(ROOT, folder))
 
-from sign_data import NUM_FRAMES, SignDataset, feature_dim, read_manifest
-from sign_model import SignBiLSTM
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+from torch import nn  # noqa: E402
+from torch.utils.data import DataLoader  # noqa: E402
+
+try:
+    import wandb
+except ImportError:
+    wandb = None
+
+from sign_data import NUM_FRAMES, SignDataset, feature_dim, read_manifest  # noqa: E402
+from sign_model import SignBiLSTM  # noqa: E402
 
 DEFAULT_DATA_ROOT = os.environ.get(
     "ASL_DATA_ROOT",
     "/hpc/gkobea/asl-data"
     if os.environ.get("USER") == "gkobea"
-    else os.path.abspath(os.path.join(os.path.dirname(__file__), "data")),
+    else os.path.join(ROOT, "data"),
 )
+
 
 def seed_worker(worker_id):
     seed = torch.initial_seed() % 2**32
@@ -59,8 +62,14 @@ def evaluate(model, loader, device, num_classes):
         for label, hit in zip(y.tolist(), hit1.tolist()):
             word_total[label] += 1
             word_correct[label] += hit
-    return {"loss": loss / total, "top1": top1 / total, "top5": top5 / total, "clips": total,
-            "word_total": word_total, "word_correct": word_correct}
+    return {
+        "loss": loss / total,
+        "top1": top1 / total,
+        "top5": top5 / total,
+        "clips": total,
+        "word_total": word_total,
+        "word_correct": word_correct,
+    }
 
 
 def main():
@@ -84,6 +93,10 @@ def main():
     ap.add_argument("--dropout", type=float, default=0.3)
     ap.add_argument("--no-test", action="store_true",
                     help="do not load or score the test set (use this while comparing models)")
+    ap.add_argument("--wandb", action="store_true",
+                    help="log training and validation curves to CoreWeave Forge (Weights & Biases)")
+    ap.add_argument("--wandb-project", default="cs366-asl-240",
+                    help="Weights & Biases project name")
     args = ap.parse_args()
 
     random.seed(args.seed)
@@ -105,10 +118,19 @@ def main():
     if missing and not args.allow_missing:
         raise SystemExit("Extraction is not finished. Wait for it, or pass --allow-missing to test.")
 
-    common = dict(batch_size=args.batch_size, num_workers=args.workers,
-                  pin_memory=device.type == "cuda", persistent_workers=args.workers > 0,
-                  worker_init_fn=seed_worker)
-    train_loader = DataLoader(train_set, sampler=train_set.balanced_sampler(), drop_last=True, **common)
+    common = dict(
+        batch_size=args.batch_size,
+        num_workers=args.workers,
+        pin_memory=device.type == "cuda",
+        persistent_workers=args.workers > 0,
+        worker_init_fn=seed_worker,
+    )
+    train_loader = DataLoader(
+        train_set,
+        sampler=train_set.balanced_sampler(),
+        drop_last=len(train_set) >= args.batch_size,
+        **common,
+    )
     val_loader = DataLoader(val_set, shuffle=False, **common)
     test_loader = DataLoader(test_set, shuffle=False, **common) if test_set else None
 
@@ -117,13 +139,37 @@ def main():
     with open(os.path.join(out_dir, "labels.json"), "w") as f:
         json.dump(words, f, indent=2)
 
-    model = SignBiLSTM(len(words), input_size=feature_dim(args.features), dropout=args.dropout,
-                       pooling=args.pooling).to(device)
-    print(f"Parameters: {sum(p.numel() for p in model.parameters()):,}", flush=True)
+    model = SignBiLSTM(
+        len(words),
+        input_size=feature_dim(args.features),
+        dropout=args.dropout,
+        pooling=args.pooling,
+    ).to(device)
+    num_params = sum(p.numel() for p in model.parameters())
+    print(f"Parameters: {num_params:,}", flush=True)
+
+    wb_run = None
+    if args.wandb:
+        if wandb is None:
+            raise SystemExit("--wandb was passed, but wandb is not installed. Run: pip install wandb")
+        wb_run = wandb.init(
+            project=args.wandb_project,
+            name=args.run_name,
+            dir=out_dir,
+            config={
+                **vars(args),
+                "num_words": len(words),
+                "num_frames": NUM_FRAMES,
+                "feature_dim": feature_dim(args.features),
+                "parameters": num_params,
+            },
+        )
+
     loss_fn = nn.CrossEntropyLoss(label_smoothing=args.label_smoothing)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.OneCycleLR(
-        optimizer, max_lr=args.lr, total_steps=args.epochs * len(train_loader), pct_start=0.1)
+        optimizer, max_lr=args.lr, total_steps=args.epochs * len(train_loader), pct_start=0.1
+    )
 
     best_path = os.path.join(out_dir, "best.pt")
     best_top1, best_epoch = -1.0, 0
@@ -144,11 +190,31 @@ def main():
             seen += len(y)
 
         val = evaluate(model, val_loader, device, len(words))
-        history.append({"epoch": epoch, "train_loss": train_loss / seen, "val_loss": val["loss"],
-                        "val_top1": val["top1"], "val_top5": val["top5"]})
-        print(f"Epoch {epoch}/{args.epochs} | train loss {train_loss / seen:.3f} | val loss {val['loss']:.3f} "
-              f"| val top-1 {val['top1']:.3f} top-5 {val['top5']:.3f} | {(time.time() - start) / 60:.1f} min",
-              flush=True)
+        ep_train_loss = train_loss / seen
+        history.append({
+            "epoch": epoch,
+            "train_loss": ep_train_loss,
+            "val_loss": val["loss"],
+            "val_top1": val["top1"],
+            "val_top5": val["top5"],
+        })
+        if wb_run is not None:
+            wb_run.log(
+                {
+                    "epoch": epoch,
+                    "train_loss": ep_train_loss,
+                    "val_loss": val["loss"],
+                    "val_top1": val["top1"],
+                    "val_top5": val["top5"],
+                    "lr": optimizer.param_groups[0]["lr"],
+                },
+                step=epoch,
+            )
+        print(
+            f"Epoch {epoch}/{args.epochs} | train loss {ep_train_loss:.3f} | val loss {val['loss']:.3f} "
+            f"| val top-1 {val['top1']:.3f} top-5 {val['top5']:.3f} | {(time.time() - start) / 60:.1f} min",
+            flush=True,
+        )
 
         if val["top1"] > best_top1:
             best_top1, best_epoch = val["top1"], epoch
@@ -172,18 +238,39 @@ def main():
             writer.writerow(["word", "test_clips", "test_correct", "test_top1"])
             for i, word in enumerate(words):
                 n = int(test["word_total"][i])
-                writer.writerow([word, n, int(test["word_correct"][i]),
-                                 round(test["word_correct"][i] / n, 4) if n else ""])
+                writer.writerow([
+                    word,
+                    n,
+                    int(test["word_correct"][i]),
+                    round(test["word_correct"][i] / n, 4) if n else "",
+                ])
 
     keep = ("loss", "top1", "top5", "clips")
-    results = {"best_epoch": best_epoch, "num_words": len(words), "num_frames": NUM_FRAMES,
-               "feature_dim": feature_dim(args.features), "train_clips": len(train_set),
-               "missing_clips": missing, "minutes": round((time.time() - start) / 60, 1),
-               "val": {k: val[k] for k in keep},
-               "test": {k: test[k] for k in keep} if test else None,
-               "args": vars(args)}
+    results = {
+        "best_epoch": best_epoch,
+        "num_words": len(words),
+        "num_frames": NUM_FRAMES,
+        "feature_dim": feature_dim(args.features),
+        "train_clips": len(train_set),
+        "missing_clips": missing,
+        "minutes": round((time.time() - start) / 60, 1),
+        "val": {k: val[k] for k in keep},
+        "test": {k: test[k] for k in keep} if test else None,
+        "args": vars(args),
+    }
     with open(os.path.join(out_dir, "results.json"), "w") as f:
         json.dump(results, f, indent=2)
+
+    if wb_run is not None:
+        wb_run.summary["best_epoch"] = best_epoch
+        wb_run.summary["best_val_top1"] = val["top1"]
+        wb_run.summary["best_val_top5"] = val["top5"]
+        if test:
+            wb_run.summary["test_loss"] = test["loss"]
+            wb_run.summary["test_top1"] = test["top1"]
+            wb_run.summary["test_top5"] = test["top5"]
+        wb_run.finish()
+
     summary = f"Best epoch {best_epoch} | val top-1 {val['top1']:.4f} top-5 {val['top5']:.4f}"
     if test:
         summary += f" | TEST top-1 {test['top1']:.4f} top-5 {test['top5']:.4f}"

@@ -1,7 +1,9 @@
 #!/bin/bash
-# Train the 240-word model after extraction has finished.
-#   Submit from repo root: sbatch src/train_signs.sbatch
-#   Watch:                 squeue -u $USER ; tail -f logs/train_*.out
+# Train the 240-word ASL model on a GPU node.
+#   Submit from repo root:
+#     sbatch scripts/slurm/train_signs.sbatch --run-name step1_hand_aug_attn_s44 --features hand --strong-augment --pooling attention --wandb
+#   Watch:
+#     squeue -u $USER ; tail -f logs/train_*.out
 #SBATCH --job-name=asl-train
 #SBATCH --partition=students
 #SBATCH --nodes=1
@@ -26,4 +28,4 @@ else
     DATA_ROOT="${ASL_DATA_ROOT:-/hpc/gkobea/asl-data}"
 fi
 
-python src/train_signs.py --data-root "$DATA_ROOT" --run-name "${RUN_NAME:-baseline}"
+python train.py --data-root "$DATA_ROOT" "$@"

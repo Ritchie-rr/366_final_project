@@ -61,3 +61,9 @@ data_src/data/asl_citizen
 data_src/data/wlasl/wasl
 
 wandb/*
+# Symlinks, local data, and SLURM logs
+data
+data/
+slurm-*.out
+slurm-*.err
+not_needed/
