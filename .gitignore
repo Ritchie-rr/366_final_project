@@ -13,27 +13,27 @@ miniconda.sh
 **/asl_mp
 
 # Python cache
-data/__pycache__/
+data_src/data/__pycache__/
 **/__pycache__/
 
 
 # --- Data --
-data/keypoints/*
-data/runs
+data_src/data/keypoints/*
+data_src/data/runs
 
 # --- ASL Citizens ---
 # Keep the asl_citizens folder and .gitkeep, but ignore the heavy zips and extracted data
-data/asl_citizens/*
+data_src/data/asl_citizens/*
 !data/asl_citizens/.gitkeep
 
 # --- WLASL ---
 # Ignore bulky cache and downloaded raw data folders inside wlasl, 
 # while keeping download scripts, README, and attributes tracked
-data/wlasl/.cache/
-data/wlasl/data/*
+data_src/data/wlasl/.cache/
+data_src/data/wlasl/data/*
 
 # Note: data/feature_extraction/ and all its files are intentionally NOT ignored so they remain tracked.
-logs/*
+src/logs/*
 miniconda.sh
 frontend/
 
@@ -57,5 +57,7 @@ backend/models/*
 .env.*
 !.env.example
 
-data/asl_citizen
-data/wlasl/wasl
+data_src/data/asl_citizen
+data_src/data/wlasl/wasl
+
+wandb/*
