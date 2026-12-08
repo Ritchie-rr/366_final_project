@@ -33,7 +33,7 @@ data_src/data/wlasl/.cache/
 data_src/data/wlasl/data/*
 
 # Note: data/feature_extraction/ and all its files are intentionally NOT ignored so they remain tracked.
-src/logs/*
+model_src/logs/*
 miniconda.sh
 frontend/
 
