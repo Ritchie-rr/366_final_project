@@ -33,16 +33,26 @@ MIRROR[25:46], MIRROR[46:67] = np.arange(46, 67), np.arange(25, 46) # this swaps
 
 # Hand-shape features: three bend angles per finger, measured at consecutive joints
 _FINGERS = [(0, 1, 2, 3, 4), (0, 5, 6, 7, 8), (0, 9, 10, 11, 12), (0, 13, 14, 15, 16), (0, 17, 18, 19, 20)]
-_JOINTS = np.array([(f[i], f[i + 1], f[i + 2]) for f in _FINGERS for i in range(3)]) # 156
-HAND_FEATURE_DIM = 2 * (21 * 3 + len(_JOINTS))    # wrist-relative points + bend angles, both hands
+_JOINTS = np.array([(f[i], f[i + 1], f[i + 2]) for f in _FINGERS for i in range(3)]) # 15
+HAND_FEATURE_DIM = 2 * (21 * 3 + len(_JOINTS))    # =156  wrist-relative points + bend angles, both hands
 
 
 def feature_dim(feature_set="base"):
-    return FEATURE_DIM + (HAND_FEATURE_DIM if feature_set == "hand" else 0)
+    """Return the number of input values for one frame.
+
+    The base setup has 405 values: positions, motion, and three detection flags.
+    The hand setup adds 156 hand-shape values, for 561 total.
+    """
+    return FEATURE_DIM + (HAND_FEATURE_DIM if feature_set == "hand" else 0) # this will be 561 or 405
 
 
 def hand_shape(hand):
-    """(T, 21, 3) hand -> wrist-relative, hand-size-scaled points plus finger bend angles."""
+    """Create extra hand-shape features from one hand's landmarks.
+
+    `hand` has shape (frames, 21 landmarks, 3 coordinates). The returned array
+    has 78 values per frame: 63 wrist-relative coordinates and 15 bend-related
+    values (cosines of angles made by consecutive landmark triples).
+    """
     rel = hand - hand[:, :1]
     size = np.linalg.norm(rel[:, 9], axis=1)
     size[size < 1e-3] = 1.0
@@ -54,7 +64,13 @@ def hand_shape(hand):
 
 
 def _fill_gaps(part, present):
-    """Linearly interpolate missing frames of one body part; zeros if never detected."""
+    """Fill missing frames for one body part.
+
+    `part` contains that part's landmarks over time, and `present` says which
+    frames were detected. Missing frames between detections are interpolated;
+    frames before or after detections use the nearest detected frame. If the
+    part was never detected, return zeros.
+    """
     valid = np.flatnonzero(present)
     if valid.size == 0:
         return np.zeros_like(part)
@@ -67,7 +83,14 @@ def _fill_gaps(part, present):
 
 
 def preprocess(seq):
-    """(T, 67, 3) raw keypoints -> normalized positions (T, 67, 3), detected flags (T, 3)."""
+    """Clean and normalize one raw clip.
+
+    `seq` has shape (frames, 67 landmarks, 3 coordinates). This finds which of
+    the pose and hand parts are present, centers and scales landmarks using the
+    shoulders, clips extreme normalized values, and fills missing frames.
+    Returns normalized landmarks with the same shape plus three detection flags
+    per frame (pose, left hand, right hand).
+    """
     seq = seq.astype(np.float32)
     present = np.stack([~np.isnan(seq[:, s:e, 0]).any(axis=1) for s, e in PARTS], axis=1)
 
@@ -87,7 +110,12 @@ def preprocess(seq):
 
 
 def sample_indices(num_frames, n=NUM_FRAMES, train=False):
-    """Evenly spaced frames; in training, a random window for speed/timing variety."""
+    """Choose `n` frame indexes spread across a clip.
+
+    Evaluation uses the full clip. Training first chooses a random window that
+    covers 80-100% of the clip, then samples evenly within that window. Rounding
+    can make indexes repeat when a clip has fewer frames than `n`.
+    """
     start, end = 0.0, num_frames - 1.0
     if train and num_frames > 1:
         keep = np.random.uniform(0.8, 1.0) * end
@@ -97,7 +125,12 @@ def sample_indices(num_frames, n=NUM_FRAMES, train=False):
 
 
 def _vary_signer(pos):
-    """Simulate different body proportions, hand sizes, hand angles, and dropped frames."""
+    """Apply stronger variations to simulate different signers and timing.
+
+    This changes body scale, rotates and scales each hand around its wrist, and
+    replaces some frame indexes with the previous frame to simulate brief
+    repeated or dropped-frame effects. The number of frames stays the same.
+    """
     pos = pos.copy()
     pos[..., 0] *= np.random.uniform(0.85, 1.15)
     pos[..., 1] *= np.random.uniform(0.85, 1.15)
@@ -116,6 +149,12 @@ def _vary_signer(pos):
 
 
 def augment(pos, present, strong=False):
+    """Make a training example look slightly different without changing its label.
+
+    Randomly mirrors the signer and detection flags, optionally applies stronger
+    signer variations, then rotates, scales, and adds small noise to positions.
+    Returns the changed positions and detection flags.
+    """
     if np.random.rand() < 0.5:          # left- vs right-handed signer
         pos = pos[:, MIRROR].copy()
         pos[..., 0] *= -1
@@ -133,7 +172,13 @@ def augment(pos, present, strong=False):
 
 
 def to_features(pos, present, train=False, feature_set="base", strong=False):
-    """Normalized clip -> (NUM_FRAMES, feature_dim(feature_set)) model input."""
+    """Turn a normalized clip into the fixed-size input for the model.
+
+    Samples 48 frames, applies augmentation only for training, and combines
+    flattened positions, frame-to-frame motion, and detection flags. With
+    `feature_set="hand"`, it also adds hand-shape features. Returns a float32
+    array shaped (48, 405) for base features or (48, 561) for hand features.
+    """
     idx = sample_indices(len(pos), train=train)
     pos, present = pos[idx], present[idx]
     if train:
@@ -146,7 +191,11 @@ def to_features(pos, present, train=False, feature_set="base", strong=False):
 
 
 def read_manifest(data_root):
-    """Returns all rows and the word list in label order."""
+    """Read the clip metadata and words from `manifest.csv`.
+
+    Returns the CSV rows and a word list ordered by numeric label. Raises
+    `ValueError` if labels are not consecutive starting at zero.
+    """
     with open(os.path.join(data_root, "manifest.csv")) as f:
         rows = list(csv.DictReader(f))
     words = {int(r["label"]): r["word"] for r in rows}
@@ -156,9 +205,19 @@ def read_manifest(data_root):
 
 
 class SignDataset(Dataset):
-    """One split, held in memory so each epoch does not re-read thousands of small files."""
+    """A collection of clips for one split, such as train, validation, or test.
+
+    Preprocessed clips stay in memory; each requested item is converted to
+    features on demand, allowing training-time sampling and augmentation to vary.
+    """
 
     def __init__(self, rows, data_root, split, train=False, limit=0, feature_set="base", strong=False):
+        """Load and preprocess available keypoint files for the requested split.
+
+        `rows` comes from the manifest. Missing keypoint files are skipped and
+        counted in `self.missing`; `limit`, if nonzero, restricts the number of
+        loaded clips. Feature and augmentation settings are saved for __getitem__.
+        """
         self.train = train
         self.feature_set = feature_set
         self.strong = strong
@@ -176,15 +235,25 @@ class SignDataset(Dataset):
         self.clip_ids = [r["clip_id"] for r, _ in paths]
 
     def __len__(self):
+        """Return the number of clips that were successfully loaded."""
         return len(self.clips)
 
     def __getitem__(self, i):
+        """Return one clip as `(feature_tensor, integer_word_label)`.
+
+        Training clips are sampled and augmented here, so requesting them again
+        can produce a slightly different feature array.
+        """
         pos, present = self.clips[i]
         x = to_features(pos, present, self.train, self.feature_set, self.strong)
         return torch.from_numpy(x), self.labels[i]
 
     def balanced_sampler(self):
-        """Words have 30-134 clips; sample so each word is seen about equally."""
+        """Create a sampler that gives less frequent words more chances.
+
+        Each clip's weight is the inverse of its word's clip count. Sampling is
+        with replacement, so a clip can appear more than once in an epoch.
+        """
         labels = torch.tensor(self.labels)
         counts = torch.bincount(labels).float()
         return WeightedRandomSampler(1.0 / counts[labels], len(labels), replacement=True)
