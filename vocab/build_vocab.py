@@ -64,7 +64,7 @@ SENTENCES = [
     ("Where do you live?", "you live where"),
     ("I want to buy new shoes.", "me want buy new shoes"),
     ("We are going home now.", "now we go home"),
-    ("Bye, see you later!", "bye see you later"),
+    ("Bye, see you later!", "bye see you later"),   
     ("Please wait for me.", "please wait me"),
     ("Yesterday I watched a movie with my friend.", "yesterday me watch movie with my friend"),
     ("What's your favorite food?", "your favorite eat what"),
