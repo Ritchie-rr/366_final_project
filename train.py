@@ -39,6 +39,7 @@ DEFAULT_DATA_ROOT = os.environ.get(
 
 
 def seed_worker(worker_id):
+    # Give each DataLoader worker a deterministic NumPy/Python RNG seed for reproducible augmentations
     seed = torch.initial_seed() % 2**32
     np.random.seed(seed)
     random.seed(seed)
@@ -46,6 +47,7 @@ def seed_worker(worker_id):
 
 @torch.no_grad()
 def evaluate(model, loader, device, num_classes):
+    # Switch model to eval mode (disables dropout) and compute loss, Top-1, Top-5, and per-word accuracy
     model.eval()
     loss_fn = nn.CrossEntropyLoss(reduction="sum")
     loss, top1, top5, total = 0.0, 0, 0, 0
@@ -87,6 +89,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="clips per split, for a quick test")
     ap.add_argument("--allow-missing", action="store_true",
                     help="train even if some keypoint files do not exist yet (testing only)")
+    # Ablation switches: --features hand, --strong-augment, --pooling attention, --dropout 0.3/0.5
     ap.add_argument("--features", choices=["base", "hand"], default="base")
     ap.add_argument("--strong-augment", action="store_true")
     ap.add_argument("--pooling", choices=["mean", "attention"], default="mean")
@@ -99,12 +102,14 @@ def main():
                     help="Weights & Biases project name")
     args = ap.parse_args()
 
+    # Lock seeds across Python, NumPy, and PyTorch for reproducible ablation runs (s42, s43, s44)
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}", flush=True)
 
+    # Load manifest and build signer-disjoint train / val / test datasets in memory
     rows, words = read_manifest(args.data_root)
     data_opts = dict(limit=args.limit, feature_set=args.features)
     train_set = SignDataset(rows, args.data_root, "train", train=True,
@@ -125,6 +130,7 @@ def main():
         persistent_workers=args.workers > 0,
         worker_init_fn=seed_worker,
     )
+    # Use WeightedRandomSampler on train so all 240 classes are sampled equally despite clip-count skew
     train_loader = DataLoader(
         train_set,
         sampler=train_set.balanced_sampler(),
@@ -139,6 +145,7 @@ def main():
     with open(os.path.join(out_dir, "labels.json"), "w") as f:
         json.dump(words, f, indent=2)
 
+    # Instantiate SignBiLSTM (~2.96M params with hand features + attention pooling)
     model = SignBiLSTM(
         len(words),
         input_size=feature_dim(args.features),
@@ -165,6 +172,7 @@ def main():
             },
         )
 
+    # Loss (label smoothing 0.1), decoupled AdamW optimizer, and OneCycleLR (10% warmup -> cosine decay)
     loss_fn = nn.CrossEntropyLoss(label_smoothing=args.label_smoothing)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.OneCycleLR(
@@ -183,12 +191,14 @@ def main():
             optimizer.zero_grad(set_to_none=True)
             loss = loss_fn(model(x), y)
             loss.backward()
+            # Clip gradient L2 norm to 5.0 to prevent exploding gradients in the 2-layer BiLSTM
             nn.utils.clip_grad_norm_(model.parameters(), 5.0)
             optimizer.step()
-            scheduler.step()
+            scheduler.step()  # OneCycleLR updates learning rate every batch step
             train_loss += loss.item() * len(y)
             seen += len(y)
 
+        # Evaluate on validation set after each epoch
         val = evaluate(model, val_loader, device, len(words))
         ep_train_loss = train_loss / seen
         history.append({
@@ -216,6 +226,7 @@ def main():
             flush=True,
         )
 
+        # Checkpoint best validation Top-1 model; stop early if no gain for `patience` (15) epochs
         if val["top1"] > best_top1:
             best_top1, best_epoch = val["top1"], epoch
             torch.save(model.state_dict(), best_path)
@@ -228,10 +239,12 @@ def main():
         writer.writeheader()
         writer.writerows(history)
 
+    # Reload best validation checkpoint and run the single held-out evaluation on unseen test signers
     model.load_state_dict(torch.load(best_path, map_location=device))
     val = evaluate(model, val_loader, device, len(words))
     test = evaluate(model, test_loader, device, len(words)) if test_loader else None
 
+    # Save per-word accuracy breakdown across all 240 glosses
     if test:
         with open(os.path.join(out_dir, "per_word.csv"), "w", newline="") as f:
             writer = csv.writer(f)
@@ -245,6 +258,7 @@ def main():
                     round(test["word_correct"][i] / n, 4) if n else "",
                 ])
 
+    # Save full experiment metadata + metrics (used later by load_run() to rebuild the model)
     keep = ("loss", "top1", "top5", "clips")
     results = {
         "best_epoch": best_epoch,
