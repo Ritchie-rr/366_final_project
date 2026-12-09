@@ -34,7 +34,7 @@ MIRROR[25:46], MIRROR[46:67] = np.arange(46, 67), np.arange(25, 46) # this swaps
 # Hand-shape features: three bend angles per finger, measured at consecutive joints
 _FINGERS = [(0, 1, 2, 3, 4), (0, 5, 6, 7, 8), (0, 9, 10, 11, 12), (0, 13, 14, 15, 16), (0, 17, 18, 19, 20)]
 _JOINTS = np.array([(f[i], f[i + 1], f[i + 2]) for f in _FINGERS for i in range(3)]) # 156
-HAND_FEATURE_DIM = 2 * (21 * 3 + len(_JOINTS))  #561   # wrist-relative points + bend angles, both hands
+HAND_FEATURE_DIM = 2 * (21 * 3 + len(_JOINTS))    # wrist-relative points + bend angles, both hands
 
 
 def feature_dim(feature_set="base"):
