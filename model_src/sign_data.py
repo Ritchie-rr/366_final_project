@@ -21,20 +21,20 @@ NUM_FRAMES = 48
 NUM_POINTS = 67
 PARTS = ((0, 25), (25, 46), (46, 67))    # pose, left hand, right hand
 L_SHOULDER, R_SHOULDER = 11, 12
-FEATURE_DIM = NUM_POINTS * 3 * 2 + len(PARTS)   # position + motion + detected flags
+FEATURE_DIM = NUM_POINTS * 3 * 2 + len(PARTS)   # this will be equal to 405...it includes the upper body position values, it's motion and parts whether left, right, pose
 
-# MediaPipe left/right pose pairs, used to mirror a signer
+# MediaPipe left/right pose pairs, used to mirror a signer... these are postions that of the body that can be swapped
 _POSE_PAIRS = [(1, 4), (2, 5), (3, 6), (7, 8), (9, 10), (11, 12), (13, 14),
                (15, 16), (17, 18), (19, 20), (21, 22), (23, 24)]
 MIRROR = np.arange(NUM_POINTS)
 for a, b in _POSE_PAIRS:
-    MIRROR[a], MIRROR[b] = b, a
-MIRROR[25:46], MIRROR[46:67] = np.arange(46, 67), np.arange(25, 46)
+    MIRROR[a], MIRROR[b] = b, a # this part swaps pose landmarks
+MIRROR[25:46], MIRROR[46:67] = np.arange(46, 67), np.arange(25, 46) # this swaps the left and right cordinates
 
 # Hand-shape features: three bend angles per finger, measured at consecutive joints
 _FINGERS = [(0, 1, 2, 3, 4), (0, 5, 6, 7, 8), (0, 9, 10, 11, 12), (0, 13, 14, 15, 16), (0, 17, 18, 19, 20)]
-_JOINTS = np.array([(f[i], f[i + 1], f[i + 2]) for f in _FINGERS for i in range(3)])
-HAND_FEATURE_DIM = 2 * (21 * 3 + len(_JOINTS))     # wrist-relative points + bend angles, both hands
+_JOINTS = np.array([(f[i], f[i + 1], f[i + 2]) for f in _FINGERS for i in range(3)]) # 156
+HAND_FEATURE_DIM = 2 * (21 * 3 + len(_JOINTS))  #561   # wrist-relative points + bend angles, both hands
 
 
 def feature_dim(feature_set="base"):
