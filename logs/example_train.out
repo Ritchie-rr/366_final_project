@@ -1,14 +1,6 @@
 Device: cuda
 240 words | train 6167, val 1091, test 3613 | 0 clips without keypoints
 Parameters: 2,962,929
-wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from /home/rregistr/.netrc.
-wandb: Currently logged in as: rregistr (rregistr-hamilton-college) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
-wandb: Tracking run with wandb version 0.31.3
-wandb: Run data is saved locally in /hpc/rregistr/366_final_project/data/runs/step1_hand_aug_attn_s44/wandb/run-20261208_033547-pxiekqkx
-wandb: Run `wandb offline` to turn off syncing.
-wandb: Syncing run step1_hand_aug_attn_s44
-wandb: ⭐️ View project at https://forge.coreweave.com/wandb/rregistr-hamilton-college/cs366-asl-240
-wandb: 🚀 View run at https://forge.coreweave.com/wandb/rregistr-hamilton-college/cs366-asl-240/runs/pxiekqkx
 Epoch 1/80 | train loss 5.475 | val loss 5.458 | val top-1 0.011 top-5 0.061 | 0.1 min
 Epoch 2/80 | train loss 5.252 | val loss 4.787 | val top-1 0.049 top-5 0.170 | 0.1 min
 Epoch 3/80 | train loss 4.455 | val loss 3.783 | val top-1 0.163 top-5 0.420 | 0.1 min
@@ -107,9 +99,4 @@ wandb:    train_loss 0.98
 wandb:      val_loss 0.712
 wandb:            +2 ...
 wandb: 
-wandb: 🚀 View run step1_hand_aug_attn_s44 at: https://forge.coreweave.com/wandb/rregistr-hamilton-college/cs366-asl-240/runs/pxiekqkx
-wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/rregistr-hamilton-college/cs366-asl-240
-wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
-wandb: Find logs at: ./data/runs/step1_hand_aug_attn_s44/wandb/run-20261208_033547-pxiekqkx/logs
 Best epoch 58 | val top-1 0.8478 top-5 0.9762 | TEST top-1 0.8021 top-5 0.9524
-Saved to /hpc/rregistr/366_final_project/data/runs/step1_hand_aug_attn_s44
